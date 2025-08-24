@@ -10,17 +10,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     pathRewrite: {
       '^/api': '', // Remove /api prefix when forwarding to Flask
     },
-    onError: (err, req, res) => {
-      console.error('Proxy error:', err);
-      res.status(500).json({ 
-        error: 'Backend service unavailable',
-        message: 'Please ensure the Flask backend is running on port 8000'
-      });
-    },
-    onProxyReq: (proxyReq, req, res) => {
-      // Log proxy requests for debugging
-      console.log(`Proxying ${req.method} ${req.url} -> http://localhost:8000${proxyReq.path}`);
-    }
   }));
 
   const httpServer = createServer(app);

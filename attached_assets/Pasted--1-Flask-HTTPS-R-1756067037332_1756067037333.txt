@@ -1,0 +1,165 @@
+Шаг 1. Подготовьте адрес бэкенда
+
+Ваш Flask-сервер должен открываться по HTTPS-адресу (например на Replit: https://…repl.co).
+
+Скопируйте этот адрес. Обозначу его как BACKEND_URL.
+
+Если вы ещё не добавили CORS и GET для /pdf/generate, сделайте это позже — напомню в конце.
+
+Шаг 2. Создайте файл настроек во фронте
+
+В вашем проекте Replit (тот, что на скрине — веб-приложение):
+
+В колонке Files нажмите New file → создайте файл config.js.
+
+Вставьте в него (потом поменяете имя/дату на свои):
+
+<script>
+// адрес вашего бэкенда
+window.BACKEND_URL = 'ВАШ_BACKEND_URL'; // пример: 'https://ezoterra-backend.repl.co'
+
+// «дата рождения уже известна» — простой вариант через настройки (можно поменять позже)
+window.USER = {
+  name: 'User',              // поменяйте на имя
+  birth_date: '1999-06-26'   // поменяйте на свою дату
+};
+</script>
+
+
+Откройте index.html (или главный html-файл, который открывается при запуске).
+
+В <head> перед вашим основным app.js/script.js вставьте строку:
+
+<script src="./config.js"></script>
+
+Шаг 3. Замените контент главного экрана на 4 кнопки
+
+Откройте index.html. Найдите центральный блок главной страницы (там где сейчас «Начать путешествие» и «Сегодняшний прогноз»).
+
+Замените его HTML на это (можно просто вставить внутрь основного контейнера вместо существующих карточек):
+
+<div id="home" style="max-width:720px;margin:0 auto;padding:24px;">
+  <h1 style="margin:0 0 8px;">Ezoterra · Майя</h1>
+  <p style="margin:0 0 16px;">Персональный прогноз, практики и PDF-паспорт.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <button id="btn-today">Сегодня</button>
+    <button id="btn-practices">Практики</button>
+    <button id="btn-pdf">Мой PDF</button>
+    <button id="btn-profile">Профиль</button>
+  </div>
+
+  <div id="output" style="margin-top:16px;padding:12px;border:1px solid #444;border-radius:8px;min-height:80px;"></div>
+</div>
+
+
+[предположение] Если у вас другой основной контейнер — вставьте блок выше рядом, но главное, чтобы были эти четыре кнопки и <div id="output">.
+
+Шаг 4. Добавьте простой JS для кнопок
+
+Откройте app.js (или ваш основной JS-файл).
+
+В самый низ вставьте это:
+
+const API = window.BACKEND_URL;
+
+// утилита: POST и получить ТЕКСТ (для плейсхолдеров)
+async function postText(endpoint, body = {}) {
+  const res = await fetch(API + endpoint, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  return res.text();
+}
+
+const out = document.getElementById('output');
+
+// Сегодня — краткий прогноз на день
+document.getElementById('btn-today').onclick = async () => {
+  out.textContent = 'Загружаю прогноз...';
+  try {
+    const txt = await postText('/ui/forecast-field', {}); // сервер сам берёт «сегодня»
+    out.textContent = txt;
+  } catch (e) { out.textContent = 'Ошибка прогноза'; }
+};
+
+// Практики — список рекомендаций
+document.getElementById('btn-practices').onclick = async () => {
+  out.textContent = 'Загружаю практики...';
+  try {
+    const txt = await postText('/ui/practice-field', {});
+    out.innerHTML = txt.replace(/\n/g,'<br>'); // если сервер отдаёт с переносами
+  } catch (e) { out.textContent = 'Ошибка практик'; }
+};
+
+// Мой PDF — открыть ссылку на генерацию
+document.getElementById('btn-pdf').onclick = () => {
+  const name  = (window.USER && window.USER.name) || 'User';
+  const birth = (window.USER && window.USER.birth_date) || '';
+  const url = `${API}/pdf/generate?tg_name=${encodeURIComponent(name)}&birth_date=${encodeURIComponent(birth)}`;
+  window.open(url, '_blank'); // скачивание/открытие PDF
+};
+
+// Профиль — показать, что записано
+document.getElementById('btn-profile').onclick = () => {
+  const name  = (window.USER && window.USER.name) || '—';
+  const birth = (window.USER && window.USER.birth_date) || '—';
+  out.innerHTML = `<b>Имя:</b> ${name}<br><b>Дата рождения:</b> ${birth}`;
+};
+
+
+Нажмите Run в Replit и проверьте: главная с четырьмя кнопками, клики работают.
+
+Шаг 5. Проверьте бэкенд (минимум)
+
+Это нужно, чтобы фронт смог получить данные и PDF.
+
+Откройте в браузере:
+
+BACKEND_URL/daily — должна открыться JSON-страница (значит сервер жив).
+
+Проверьте, что эти два POST дают строку:
+
+POST BACKEND_URL/ui/forecast-field (вернёт короткий прогноз)
+
+POST BACKEND_URL/ui/practice-field (вернёт список практик)
+
+Проверьте, что GET по ссылке открывает PDF:
+
+BACKEND_URL/pdf/generate?tg_name=User&birth_date=1999-06-26
+
+Если пункты 2–3 не работают, доделайте правки ниже.
+
+Если что-то не работает — точечные правки бэкенда
+
+CORS (обязательно для фронта/Telegram Web App):
+
+@app.after_request
+def add_cors_headers(resp):
+    resp.headers['Access-Control-Allow-Origin'] = '*'
+    resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    resp.headers['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS'
+    return resp
+
+@app.route('/<path:_dummy>', methods=['OPTIONS'])
+def cors_preflight(_dummy):
+    return ('', 204)
+
+
+(Если хотите жёстче — поставьте конкретный Origin вашего фронта.)
+
+GET для PDF (чтобы кнопка «Мой PDF» просто открывала ссылку):
+
+@app.route('/pdf/generate', methods=['GET','POST'])
+def pdf_generate():
+    data = request.json or {}
+    if request.method == 'GET' and not data:
+        data = {
+            'tg_name': request.args.get('tg_name', 'User'),
+            'birth_date': request.args.get('birth_date', '')
+        }
+    # дальше оставляйте вашу текущую логику формирования и возврата PDF
+
+
+Сохраните, перезапустите сервер, обновите веб-страницу.
