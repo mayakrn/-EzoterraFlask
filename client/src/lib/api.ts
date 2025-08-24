@@ -23,7 +23,7 @@ export const mayanApi = {
     return response.json();
   },
 
-  async getForecastField(data: { date?: string }): Promise<string> {
+  async getForecastField(data: Record<string, any> = {}): Promise<string> {
     const response = await apiRequest('POST', `${API_BASE}/ui/forecast-field`, data);
     return response.text();
   },
@@ -31,6 +31,11 @@ export const mayanApi = {
   async getPracticeField(): Promise<string> {
     const response = await apiRequest('POST', `${API_BASE}/ui/practice-field`, {});
     return response.text();
+  },
+
+  async getBirthProfile(birth_date: string): Promise<any> {
+    const response = await apiRequest('POST', `${API_BASE}/profile/birth`, { birth_date });
+    return response.json();
   },
 
   async getPdfStatus(): Promise<string> {

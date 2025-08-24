@@ -5,83 +5,63 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { LoadingScreen } from "@/components/loading-screen";
 import { Header } from "@/components/header";
-import { NavigationMenu } from "@/components/navigation-menu";
-import { BottomNavigation } from "@/components/bottom-navigation";
+import { BottomNav } from "@/components/bottom-nav";
+import { ProfileModal } from "@/components/profile-modal";
 
 import Home from "@/pages/home";
-import BirthProfile from "@/pages/birth-profile";
-import DailyForecast from "@/pages/daily-forecast";
-import PDFPassport from "@/pages/pdf-passport";
+import Forecast from "@/pages/forecast";
 import Practices from "@/pages/practices";
-import NotFound from "@/pages/not-found";
+import Courses from "@/pages/courses";
 
 function Router() {
   const [location, setLocation] = useLocation();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [showProfileModal, setShowProfileModal] = useState(false);
 
-  // Handle loading screen
+  const handleProfileOpen = () => {
+    setShowProfileModal(true);
+  };
+
+  const handleProfileClose = () => {
+    setShowProfileModal(false);
+  };
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2000);
-
-    return () => clearTimeout(timer);
+    const handleOpenProfile = () => {
+      setShowProfileModal(true);
+    };
+    
+    window.addEventListener('openProfile', handleOpenProfile);
+    return () => window.removeEventListener('openProfile', handleOpenProfile);
   }, []);
 
-  const handleMenuClick = () => {
-    setIsMenuOpen(true);
-  };
-
-  const handleMenuClose = () => {
-    setIsMenuOpen(false);
-  };
-
-  const handleNavigate = (path: string) => {
-    setLocation(path);
-    setIsMenuOpen(false);
-  };
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
   return (
-    <div className="max-w-md mx-auto bg-space-950 min-h-screen relative">
-      <Header onMenuClick={handleMenuClick} />
-      
-      <NavigationMenu
-        isOpen={isMenuOpen}
-        onClose={handleMenuClose}
-        onNavigate={handleNavigate}
-        currentPath={location}
-      />
+    <div className="max-w-md mx-auto min-h-screen relative">
+      <Header onProfileOpen={handleProfileOpen} />
       
       <main className="pb-20">
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/profile" component={BirthProfile} />
-          <Route path="/forecast" component={DailyForecast} />
-          <Route path="/passport" component={PDFPassport} />
+          <Route path="/forecast" component={Forecast} />
           <Route path="/practices" component={Practices} />
-          <Route component={NotFound} />
+          <Route path="/courses" component={Courses} />
+          <Route>
+            <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 flex items-center justify-center">
+              <div className="text-center text-white">
+                <h1 className="text-2xl font-bold mb-4">Страница не найдена</h1>
+                <p className="text-white/70">Вернитесь на главную страницу</p>
+              </div>
+            </div>
+          </Route>
         </Switch>
       </main>
       
-      <BottomNavigation
-        currentPath={location}
-        onNavigate={handleNavigate}
-      />
+      <BottomNav />
       
-      {/* Overlay for menu */}
-      {isMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 z-40"
-          onClick={handleMenuClose}
-        />
-      )}
+      <ProfileModal 
+        isOpen={showProfileModal} 
+        onClose={handleProfileClose} 
+      />
     </div>
   );
 }
