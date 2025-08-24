@@ -1,17 +1,26 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, AlertCircle } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { mayanApi } from '@/lib/api';
 import { getProfile } from '@/lib/profile';
 import { useToast } from '@/hooks/use-toast';
+import { useExplainTexts, useFirstVisit } from '@/hooks/use-explain-texts';
 
 export default function Forecast() {
   const { toast } = useToast();
   const profile = getProfile();
+  const { texts } = useExplainTexts();
+  const { isFirstVisit, markSeen } = useFirstVisit();
+
+  useEffect(() => {
+    if (isFirstVisit) {
+      markSeen();
+    }
+  }, [isFirstVisit, markSeen]);
 
   // Краткий прогноз
   const { data: shortForecast, isLoading: isShortLoading } = useQuery({
@@ -170,6 +179,90 @@ export default function Forecast() {
               <p className="text-white/70 text-center">Загружаю полный прогноз...</p>
             </CardContent>
           </Card>
+        )}
+
+        {/* Объяснительные блоки */}
+        {texts && (
+          <div className="space-y-4 mt-6">
+            {/* Почему майянская система */}
+            <Card className="card-gradient">
+              <CardContent className="p-0">
+                <Accordion type="single" collapsible defaultValue={isFirstVisit ? "why-non-classic" : undefined}>
+                  <AccordionItem value="why-non-classic" className="border-none">
+                    <AccordionTrigger 
+                      className="text-white hover:text-yellow-300 px-4 py-4 text-left"
+                      data-testid="accordion-why-trigger"
+                    >
+                      {texts.forecast.why.title}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-white/80 px-4 pb-4">
+                      <div dangerouslySetInnerHTML={{ __html: texts.forecast.why.body.replace(/\n/g, '<br>') }} />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </CardContent>
+            </Card>
+
+            {/* Как рассчитывается прогноз */}
+            <Card className="card-gradient">
+              <CardContent className="p-0">
+                <Accordion type="single" collapsible>
+                  <AccordionItem value="how-we-calc" className="border-none">
+                    <AccordionTrigger 
+                      className="text-white hover:text-yellow-300 px-4 py-4 text-left"
+                      data-testid="accordion-how-trigger"
+                    >
+                      {texts.forecast.how.title}
+                    </AccordionTrigger>
+                    <AccordionContent className="text-white/80 px-4 pb-4">
+                      {!profile.birth_date && (
+                        <Card className="bg-yellow-600/20 border-yellow-400/50 mb-4">
+                          <CardContent className="p-3">
+                            <div className="flex items-start space-x-3">
+                              <AlertCircle className="w-5 h-5 text-yellow-400 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1">
+                                <p className="text-white text-sm mb-2">Укажите дату рождения в Профиле</p>
+                                <Button 
+                                  size="sm" 
+                                  className="bg-yellow-600 hover:bg-yellow-700 text-white text-xs"
+                                  data-testid="btn-open-profile-from-how"
+                                  onClick={() => window.dispatchEvent(new CustomEvent('openProfile'))}
+                                >
+                                  Открыть профиль
+                                </Button>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+                      <div dangerouslySetInnerHTML={{ __html: texts.forecast.how.body.replace(/\n/g, '<br>') }} />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </CardContent>
+            </Card>
+
+            {/* FAQ */}
+            <Card className="card-gradient">
+              <CardContent className="p-0">
+                <Accordion type="single" collapsible>
+                  {texts.forecast.faq.map((faq, index) => (
+                    <AccordionItem key={index} value={`faq-${index}`} className="border-none">
+                      <AccordionTrigger 
+                        className="text-white hover:text-yellow-300 px-4 py-4 text-left"
+                        data-testid={`faq-trigger-${index}`}
+                      >
+                        {faq.q}
+                      </AccordionTrigger>
+                      <AccordionContent className="text-white/80 px-4 pb-4">
+                        {faq.a}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </CardContent>
+            </Card>
+          </div>
         )}
 
         {/* Кнопка вернуться на главную */}

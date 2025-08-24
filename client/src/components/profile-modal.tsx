@@ -3,9 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { X } from 'lucide-react';
 import { getProfile, saveProfile, UserProfile } from '@/lib/profile';
 import { useToast } from '@/hooks/use-toast';
+import { useExplainTexts } from '@/hooks/use-explain-texts';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ interface ProfileModalProps {
 export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
   const [profile, setProfile] = useState<UserProfile>({ name: '', birth_date: '' });
   const { toast } = useToast();
+  const { texts } = useExplainTexts();
 
   useEffect(() => {
     if (isOpen) {
@@ -124,6 +127,68 @@ export function ProfileModal({ isOpen, onClose }: ProfileModalProps) {
             >
               Сохранить
             </Button>
+
+            {/* Объяснительные блоки */}
+            {texts && (
+              <div className="space-y-4 mt-6">
+                {/* Что это за система */}
+                <Card className="bg-white/5 border-white/20">
+                  <CardContent className="p-0">
+                    <Accordion type="single" collapsible>
+                      <AccordionItem value="what-system" className="border-none">
+                        <AccordionTrigger 
+                          className="text-white hover:text-yellow-300 px-4 py-3 text-left text-sm"
+                          data-testid="profile-what-trigger"
+                        >
+                          {texts.profile.what.title}
+                        </AccordionTrigger>
+                        <AccordionContent className="text-white/80 px-4 pb-4 text-sm">
+                          <div dangerouslySetInnerHTML={{ __html: texts.profile.what.body.replace(/\n/g, '<br>') }} />
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </CardContent>
+                </Card>
+
+                {/* Что в профиле */}
+                <Card className="bg-white/5 border-white/20">
+                  <CardContent className="p-0">
+                    <Accordion type="single" collapsible>
+                      <AccordionItem value="about-profile" className="border-none">
+                        <AccordionTrigger 
+                          className="text-white hover:text-yellow-300 px-4 py-3 text-left text-sm"
+                          data-testid="profile-about-trigger"
+                        >
+                          {texts.profile.about.title}
+                        </AccordionTrigger>
+                        <AccordionContent className="text-white/80 px-4 pb-4 text-sm">
+                          <div dangerouslySetInnerHTML={{ __html: texts.profile.about.body.replace(/\n/g, '<br>') }} />
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </CardContent>
+                </Card>
+
+                {/* Дисклеймер */}
+                <Card className="bg-white/5 border-white/20">
+                  <CardContent className="p-0">
+                    <Accordion type="single" collapsible>
+                      <AccordionItem value="disclaimer" className="border-none">
+                        <AccordionTrigger 
+                          className="text-white hover:text-yellow-300 px-4 py-3 text-left text-sm"
+                          data-testid="profile-disclaimer-trigger"
+                        >
+                          {texts.profile.disclaimer.title}
+                        </AccordionTrigger>
+                        <AccordionContent className="text-white/80 px-4 pb-4 text-sm">
+                          <div dangerouslySetInnerHTML={{ __html: texts.profile.disclaimer.body.replace(/\n/g, '<br>') }} />
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
