@@ -106,17 +106,19 @@
   }
 
   body {
-    @apply font-sans antialiased bg-space-950 text-space-50 dark;
+    @apply font-sans antialiased bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 text-white dark;
   }
 }
 
 @layer components {
   .cosmic-gradient {
-    background: linear-gradient(135deg, hsl(var(--space-950)) 0%, hsl(276 67% 21%) 25%, hsl(274 66% 32%) 50%, hsl(276 67% 21%) 75%, hsl(var(--space-950)) 100%);
+    background: linear-gradient(135deg, #6b46c1 0%, #7c3aed 25%, #8b5cf6 50%, #7c3aed 75%, #6b46c1 100%);
   }
   
   .card-gradient {
-    background: linear-gradient(145deg, hsl(273 67% 39% / 0.1) 0%, hsl(270 95% 75% / 0.05) 100%);
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.15) 0%, rgba(124, 58, 237, 0.1) 100%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(139, 92, 246, 0.2);
   }
   
   .gold-gradient {

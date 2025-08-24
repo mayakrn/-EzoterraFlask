@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Gem, Heart, ScrollText, User, Star } from 'lucide-react';
+import { Gem, Heart, ScrollText, User, Star, Menu, GraduationCap } from 'lucide-react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { mayanApi } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
@@ -12,7 +12,35 @@ const USER_PROFILE = {
   birth_date: '1990-06-15' // Можно поменять на нужную дату
 };
 
+const COURSES = [
+  {
+    title: "Принятие себя",
+    description: "Путь к самопринятию и внутренней гармонии",
+    duration: "7 дней",
+    level: "Базовый",
+  },
+  {
+    title: "Притяжение денег",
+    description: "Настройка на поток изобилия и процветания",
+    duration: "14 дней", 
+    level: "Продвинутый",
+  },
+  {
+    title: "Духовное развитие",
+    description: "Углубление практики и расширение сознания",
+    duration: "21 день",
+    level: "Экспертный",
+  },
+  {
+    title: "Исцеление отношений",
+    description: "Гармонизация связей с близкими людьми",
+    duration: "10 дней",
+    level: "Базовый",
+  },
+];
+
 export default function Home() {
+  const [showMenu, setShowMenu] = useState(false);
   const { toast } = useToast();
 
   // Получить сегодняшний прогноз
@@ -67,142 +95,205 @@ export default function Home() {
   };
 
   return (
-    <section className="p-4 max-w-md mx-auto">
-      {/* Заголовок приложения */}
-      <div className="text-center mb-4">
-        <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-mystic-600 to-mystic-800 flex items-center justify-center mystical-border p-1 mb-3">
-          <div className="w-full h-full rounded-full bg-space-950 flex items-center justify-center">
-            <Star className="w-8 h-8 text-gold-400 floating-animation" />
+    <section className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 relative">
+      {/* Хедер с логотипом и меню */}
+      <div className="flex justify-between items-center p-4 mb-6">
+        <div className="text-white font-bold text-xl tracking-wide">EZOTERRA</div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowMenu(!showMenu)}
+          className="text-white hover:bg-white/10"
+          data-testid="menu-toggle"
+        >
+          <Menu className="w-5 h-5" />
+        </Button>
+      </div>
+
+      {/* Выпадающее меню профиля */}
+      {showMenu && (
+        <div className="absolute top-16 right-4 z-50 bg-white/10 backdrop-blur-md rounded-lg p-4 border border-white/20">
+          <div className="text-white text-sm">
+            <p className="font-medium mb-1">{USER_PROFILE.name}</p>
+            <p className="text-white/70 text-xs mb-3">Дата рождения: {USER_PROFILE.birth_date}</p>
+            <Button
+              onClick={handleGeneratePdf}
+              variant="outline"
+              size="sm"
+              className="w-full text-xs bg-white/10 border-white/30 text-white hover:bg-white/20"
+              data-testid="btn-download-profile"
+            >
+              Скачать профиль
+            </Button>
           </div>
         </div>
-        <h1 className="text-xl font-serif text-gradient mb-1">Ezoterra · Майя</h1>
-        <p className="text-space-400 text-xs">Кин дня, Печати и Тоны. Профиль по календарю майя.</p>
-      </div>
-
-      {/* Главная кнопка Кин дня */}
-      <Button
-        onClick={handleKinToday}
-        disabled={isTodayLoading}
-        className="w-full bg-space-900 hover:bg-space-800 text-space-100 font-medium py-4 px-6 rounded-xl mb-4 transition-colors"
-        data-testid="btn-kin-day"
-      >
-        {isTodayLoading ? 'Загружаю...' : 'Кин дня'}
-      </Button>
-
-      <p className="text-space-500 text-xs mb-4 text-center">
-        Доступ: только для активных подписчиков
-      </p>
-
-      {/* Секция Сегодня */}
-      {todayForecast && (
-        <div className="mb-6">
-          <h2 className="text-space-200 font-medium mb-2">Сегодня</h2>
-          <p className="text-space-300 text-sm leading-relaxed">
-            {todayForecast.forecast.intro} {todayForecast.forecast.tips}
-          </p>
-        </div>
       )}
 
-      {!todayForecast && (
-        <div className="mb-6">
-          <h2 className="text-space-200 font-medium mb-2">Сегодня</h2>
-          <p className="text-space-300 text-sm leading-relaxed">
-            Краткая сводка дня по майянскому календарю. Полная интерпретация — в разделе «Кин дня».
-          </p>
-        </div>
-      )}
-
-      {/* 4 функциональные карточки */}
-      <div className="grid grid-cols-2 gap-3">
-        {/* Кин дня */}
-        <Card 
-          className="card-gradient border border-mystic-800 cursor-pointer hover:border-gold-600/30 transition-colors"
+      <div className="px-4 max-w-md mx-auto">
+        {/* Главная кнопка Кин дня */}
+        <Button
           onClick={handleKinToday}
-          data-testid="card-kin-day"
+          disabled={isTodayLoading}
+          className="w-full bg-black hover:bg-gray-800 text-white font-medium py-4 px-6 rounded-xl mb-4 transition-colors"
+          data-testid="btn-kin-day"
         >
-          <CardContent className="p-4">
-            <h3 className="text-space-200 font-medium text-sm mb-1">Кин дня</h3>
-            <p className="text-space-400 text-xs leading-tight">
-              Печать, Тон, волновой модуль, рекомендации
+          {isTodayLoading ? 'Загружаю...' : 'Кин дня'}
+        </Button>
+
+        <p className="text-white/60 text-xs mb-4 text-center">
+          Доступ: только для активных подписчиков
+        </p>
+
+        {/* Секция Сегодня */}
+        {todayForecast && (
+          <div className="mb-6">
+            <h2 className="text-white font-medium mb-2">Сегодня</h2>
+            <p className="text-white/80 text-sm leading-relaxed">
+              {todayForecast.forecast.intro} {todayForecast.forecast.tips}
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        )}
 
-        {/* Профиль Майя */}
-        <Card 
-          className="card-gradient border border-mystic-800 cursor-pointer hover:border-gold-600/30 transition-colors"
-          onClick={handleGeneratePdf}
-          data-testid="card-profile-maya"
-        >
-          <CardContent className="p-4">
-            <h3 className="text-space-200 font-medium text-sm mb-1">Профиль Майя</h3>
-            <p className="text-space-400 text-xs leading-tight">
-              Кин рождения: Печать + Тон, портал/влияния
+        {!todayForecast && (
+          <div className="mb-6">
+            <h2 className="text-white font-medium mb-2">Сегодня</h2>
+            <p className="text-white/80 text-sm leading-relaxed">
+              Краткая сводка дня по майянскому календарю. Полная интерпретация — в разделе «Кин дня».
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        )}
 
-        {/* Печати и Тоны */}
-        <Card 
-          className="card-gradient border border-mystic-800 cursor-pointer hover:border-gold-600/30 transition-colors"
-          data-testid="card-seals-tones"
-        >
-          <CardContent className="p-4">
-            <h3 className="text-space-200 font-medium text-sm mb-1">Печати и Тоны</h3>
-            <p className="text-space-400 text-xs leading-tight">
-              20 Печатей и 13 Тонов — справочник
-            </p>
-          </CardContent>
-        </Card>
+        {/* 4 функциональные карточки */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Кин дня */}
+          <Card 
+            className="card-gradient cursor-pointer hover:bg-white/20 transition-colors"
+            onClick={handleKinToday}
+            data-testid="card-kin-day"
+          >
+            <CardContent className="p-4">
+              <h3 className="text-white font-medium text-sm mb-1">Кин дня</h3>
+              <p className="text-white/70 text-xs leading-tight">
+                Печать, Тон, волновой модуль, рекомендации
+              </p>
+            </CardContent>
+          </Card>
 
-        {/* Мой профиль */}
-        <Card 
-          className="card-gradient border border-mystic-800 cursor-pointer hover:border-gold-600/30 transition-colors"
-          data-testid="card-my-profile"
-        >
-          <CardContent className="p-4">
-            <h3 className="text-space-200 font-medium text-sm mb-1">Мой профиль</h3>
-            <p className="text-space-400 text-xs leading-tight">
-              Статус подписки и данные
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          {/* Профиль Майя */}
+          <Card 
+            className="card-gradient cursor-pointer hover:bg-white/20 transition-colors"
+            onClick={handleGeneratePdf}
+            data-testid="card-profile-maya"
+          >
+            <CardContent className="p-4">
+              <h3 className="text-white font-medium text-sm mb-1">Профиль Майя</h3>
+              <p className="text-white/70 text-xs leading-tight">
+                Кин рождения: Печать + Тон, портал/влияния
+              </p>
+            </CardContent>
+          </Card>
 
-      {/* Показать данные о текущем дне если получили */}
-      {todayForecast && (
-        <Card className="card-gradient border border-gold-600/30 mystical-border mt-6">
-          <CardContent className="p-4">
-            <div className="text-center mb-3">
-              <h3 className="text-lg font-serif text-gradient">Кин {todayForecast.kin}</h3>
-              <div className="flex justify-center space-x-4 text-xs text-space-400 mt-1">
-                <span>Печать {todayForecast.seal}</span>
-                <span>Тон {todayForecast.tone}</span>
-                <span>Волна {todayForecast.wavespell}</span>
-              </div>
-            </div>
-            
-            <div className="space-y-3">
-              <div>
-                <h4 className="text-gold-400 text-sm font-medium mb-1">Любовь</h4>
-                <p className="text-space-300 text-xs">{todayForecast.forecast.love}</p>
-              </div>
-              <div>
-                <h4 className="text-gold-400 text-sm font-medium mb-1">Работа</h4>
-                <p className="text-space-300 text-xs">{todayForecast.forecast.work}</p>
-              </div>
-              <div>
-                <h4 className="text-gold-400 text-sm font-medium mb-1">Настроение</h4>
-                <p className="text-space-300 text-xs">{todayForecast.forecast.mood}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+          {/* Печати и Тоны */}
+          <Card 
+            className="card-gradient cursor-pointer hover:bg-white/20 transition-colors"
+            data-testid="card-seals-tones"
+          >
+            <CardContent className="p-4">
+              <h3 className="text-white font-medium text-sm mb-1">Печати и Тоны</h3>
+              <p className="text-white/70 text-xs leading-tight">
+                20 Печатей и 13 Тонов — справочник
+              </p>
+            </CardContent>
+          </Card>
 
-      {/* Футер */}
-      <div className="text-center mt-6">
-        <p className="text-space-500 text-xs">Ezoterra · Майя</p>
+          {/* Курсы вместо профиля */}
+          <Card 
+            className="card-gradient cursor-pointer hover:bg-white/20 transition-colors"
+            data-testid="card-courses"
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center mb-1">
+                <GraduationCap className="w-4 h-4 text-white mr-1" />
+                <h3 className="text-white font-medium text-sm">Курсы</h3>
+              </div>
+              <p className="text-white/70 text-xs leading-tight">
+                Принятие себя, притяжение денег
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Раздел курсов */}
+        <div className="mt-8">
+          <h2 className="text-white font-medium mb-4 text-center">Курсы саморазвития</h2>
+          <div className="space-y-3">
+            {COURSES.map((course, index) => (
+              <Card 
+                key={index}
+                className="card-gradient cursor-pointer hover:bg-white/20 transition-colors"
+                data-testid={`course-${index}`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-white font-medium text-sm">{course.title}</h3>
+                    <span className="text-xs bg-purple-600 text-white px-2 py-1 rounded-full">
+                      {course.level}
+                    </span>
+                  </div>
+                  <p className="text-white/70 text-xs leading-tight mb-2">
+                    {course.description}
+                  </p>
+                  <div className="flex justify-between items-center">
+                    <span className="text-white/60 text-xs">{course.duration}</span>
+                    <Button
+                      size="sm"
+                      className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1 h-auto"
+                      data-testid={`btn-course-${index}`}
+                    >
+                      Начать
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Показать данные о текущем дне если получили */}
+        {todayForecast && (
+          <Card className="bg-white/10 backdrop-blur-md border border-white/30 mt-6">
+            <CardContent className="p-4">
+              <div className="text-center mb-3">
+                <h3 className="text-lg font-serif text-yellow-300">Кин {todayForecast.kin}</h3>
+                <div className="flex justify-center space-x-4 text-xs text-white/70 mt-1">
+                  <span>Печать {todayForecast.seal}</span>
+                  <span>Тон {todayForecast.tone}</span>
+                  <span>Волна {todayForecast.wavespell}</span>
+                </div>
+              </div>
+              
+              <div className="space-y-3">
+                <div>
+                  <h4 className="text-yellow-300 text-sm font-medium mb-1">Любовь</h4>
+                  <p className="text-white/80 text-xs">{todayForecast.forecast.love}</p>
+                </div>
+                <div>
+                  <h4 className="text-yellow-300 text-sm font-medium mb-1">Работа</h4>
+                  <p className="text-white/80 text-xs">{todayForecast.forecast.work}</p>
+                </div>
+                <div>
+                  <h4 className="text-yellow-300 text-sm font-medium mb-1">Настроение</h4>
+                  <p className="text-white/80 text-xs">{todayForecast.forecast.mood}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Футер */}
+        <div className="text-center mt-8 pb-8">
+          <p className="text-white/50 text-xs">EZOTERRA</p>
+        </div>
       </div>
     </section>
   );
