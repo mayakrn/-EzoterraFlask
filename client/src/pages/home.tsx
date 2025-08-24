@@ -93,10 +93,10 @@ export default function Home() {
                   {getPersonalForecast()}
                 </p>
                 <Link href="/forecast">
-                  <a className="inline-flex items-center text-yellow-300 hover:text-yellow-200 text-xs mt-3">
+                  <div className="inline-flex items-center text-yellow-300 hover:text-yellow-200 text-xs mt-3 cursor-pointer">
                     К полному прогнозу
                     <ChevronRight className="w-3 h-3 ml-1" />
-                  </a>
+                  </div>
                 </Link>
               </CardContent>
             </Card>
