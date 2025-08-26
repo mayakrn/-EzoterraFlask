@@ -11,6 +11,7 @@ import { ProfileModal } from "@/components/profile-modal";
 
 import Home from "@/pages/home";
 import Forecast from "@/pages/forecast";
+import DailyForecast from "@/pages/daily-forecast";
 import Practices from "@/pages/practices";
 import Courses from "@/pages/courses";
 
@@ -43,6 +44,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/forecast" component={Forecast} />
+          <Route path="/daily-forecast" component={DailyForecast} />
           <Route path="/practices" component={Practices} />
           <Route path="/courses" component={Courses} />
           <Route>

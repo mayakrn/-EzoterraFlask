@@ -1,11 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Gem, Search, Calendar, Heart, Briefcase, Smile, Lightbulb } from 'lucide-react';
+import { Calendar, Heart, Briefcase, Smile, Lightbulb } from 'lucide-react';
 import { mayanApi } from '@/lib/api';
 import { DailyForecast } from '@/types/mayan';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+
+/**
+ * Ezoterra · Майя — Ежедневный прогноз (минималистичный дизайн)
+ * — белые карточки, нейтральные бордеры, чёрная кнопка
+ * — сохранена логика запроса по дате (React Query)
+ */
 
 export default function DailyForecastPage() {
   const [selectedDate, setSelectedDate] = useState(
@@ -15,14 +21,14 @@ export default function DailyForecastPage() {
   const {
     data: forecast,
     isLoading,
+    isError,
     refetch,
-  } = useQuery({
+  } = useQuery<DailyForecast>({
     queryKey: ['/api/daily', selectedDate],
     queryFn: () => mayanApi.getDailyForecast(selectedDate),
-    enabled: false, // We'll trigger manually
+    enabled: false, // триггерим вручную
   });
 
-  // Fetch forecast for today on component mount
   useEffect(() => {
     refetch();
   }, [refetch]);
@@ -31,133 +37,156 @@ export default function DailyForecastPage() {
     refetch();
   };
 
-  const forecastAreas = [
-    {
-      key: 'love',
-      icon: Heart,
-      title: 'Любовь и отношения',
-      content: forecast?.forecast.love,
-    },
-    {
-      key: 'work',
-      icon: Briefcase,
-      title: 'Работа и карьера',
-      content: forecast?.forecast.work,
-    },
-    {
-      key: 'mood',
-      icon: Smile,
-      title: 'Настроение',
-      content: forecast?.forecast.mood,
-    },
-    {
-      key: 'tips',
-      icon: Lightbulb,
-      title: 'Советы дня',
-      content: forecast?.forecast.tips,
-    },
-  ];
-
   return (
-    <section className="p-6">
-      <div className="mb-6">
-        <h2 className="text-2xl font-serif text-gradient mb-2 flex items-center">
-          <Gem className="mr-2 w-6 h-6" />
-          Ежедневный прогноз
-        </h2>
-        <p className="text-space-300">Откройте энергии сегодняшнего дня</p>
-      </div>
+    <section className="px-4 py-6 max-w-[480px] mx-auto text-[#111]">
+      {/* Заголовок */}
+      <header className="mb-4">
+        <h2 className="text-xl font-extrabold">Кин дня</h2>
+        <p className="text-sm text-neutral-500">Ежедневный прогноз по майянскому календарю</p>
+      </header>
 
-      {/* Date Selector */}
-      <Card className="card-gradient border border-mystic-800 mb-6">
+      {/* Выбор даты + запрос */}
+      <Card className="border border-neutral-200 bg-white mb-4">
         <CardContent className="p-4">
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-3">
             <Input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="flex-1 bg-space-800 border-mystic-700 text-space-100 focus:border-gold-400 focus:ring-gold-400/20"
-              data-testid="input-forecast-date"
+              className="flex-1 bg-white border-neutral-300 focus-visible:ring-0 focus-visible:border-neutral-800 text-neutral-900"
             />
             <Button
               onClick={handleGetForecast}
               disabled={isLoading}
-              className="gold-gradient text-space-950 font-medium py-2 px-4 rounded-lg hover:scale-105 transition-transform"
-              data-testid="button-get-forecast"
+              className="h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold transition-colors"
             >
-              <Search className="w-4 h-4" />
+              Показать
             </Button>
           </div>
         </CardContent>
       </Card>
 
+      {/* Состояния */}
       {isLoading && (
-        <Card className="card-gradient border border-mystic-800 mb-6">
-          <CardContent className="p-6 text-center">
-            <Gem className="w-8 h-8 text-gold-400 animate-spin mx-auto mb-2" />
-            <p className="text-space-300">Получаю прогноз...</p>
-          </CardContent>
-        </Card>
+        <div className="text-center py-8 text-neutral-600">Загрузка прогноза…</div>
       )}
 
-      {/* Forecast Results */}
-      {forecast && !isLoading && (
+      {isError && !isLoading && (
+        <div className="text-center py-8 text-red-600">Не удалось получить данные. Попробуйте позже.</div>
+      )}
+
+      {/* Контент */}
+      {!!forecast && !isLoading && !isError && (
         <>
-          {/* Current Day Info */}
-          <Card className="card-gradient border border-gold-600/30 mystical-border mb-6">
-            <CardContent className="p-6">
-              <div className="text-center mb-4">
-                <div className="inline-flex items-center justify-center w-16 h-16 gold-gradient rounded-full mb-3">
-                  <Calendar className="w-8 h-8 text-space-950" />
+          {/* Кин + базовая инфа */}
+          <Card className="border border-neutral-200 bg-white mb-4">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-center mb-3">
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-neutral-900 text-white">
+                  <Calendar className="w-7 h-7" />
                 </div>
-                <h3 className="text-lg font-serif text-gradient">Кин дня</h3>
-                <p className="text-3xl font-bold text-gold-400" data-testid="text-forecast-kin">
-                  {forecast.kin}
-                </p>
               </div>
-              
-              <div className="grid grid-cols-3 gap-3 text-center">
+
+              <h3 className="text-center font-serif text-lg">Кин</h3>
+              <div className="text-center text-3xl font-extrabold">{forecast.kin}</div>
+
+              <div className="grid grid-cols-3 gap-3 text-center mt-4">
                 <div>
-                  <p className="text-xs text-space-400 uppercase tracking-wide">Печать</p>
-                  <p className="text-lg font-semibold text-gradient" data-testid="text-forecast-seal">
-                    {forecast.seal}
-                  </p>
+                  <p className="text-[11px] uppercase tracking-wide text-neutral-500">Печать</p>
+                  <p className="font-semibold">{forecast.seal}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-space-400 uppercase tracking-wide">Тон</p>
-                  <p className="text-lg font-semibold text-gradient" data-testid="text-forecast-tone">
-                    {forecast.tone}
-                  </p>
+                  <p className="text-[11px] uppercase tracking-wide text-neutral-500">Тон</p>
+                  <p className="font-semibold">{forecast.tone}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-space-400 uppercase tracking-wide">Волна</p>
-                  <p className="text-lg font-semibold text-gradient" data-testid="text-forecast-wavespell">
-                    {forecast.wavespell}
-                  </p>
+                  <p className="text-[11px] uppercase tracking-wide text-neutral-500">Волна</p>
+                  <p className="font-semibold">{forecast.wavespell}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Forecast Content */}
-          <div className="space-y-4">
-            {forecastAreas.map((area) => {
-              const Icon = area.icon;
-              return (
-                <Card key={area.key} className="card-gradient border border-mystic-800">
-                  <CardContent className="p-6">
-                    <h4 className="text-lg font-serif text-gold-400 mb-3 flex items-center">
-                      <Icon className="mr-2 w-5 h-5" />
-                      <span>{area.title}</span>
-                    </h4>
-                    <p className="text-space-200 leading-relaxed" data-testid={`text-forecast-${area.key}`}>
-                      {area.content || 'Информация недоступна'}
-                    </p>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+          {/* Кратко */}
+          <Card className="border border-neutral-200 bg-white mb-4">
+            <CardContent className="p-4">
+              <div className="font-extrabold mb-2">Кратко</div>
+              <p className="text-neutral-700 leading-relaxed">
+                {forecast.brief || forecast.forecast?.intro || 'Нет описания на сегодня.'}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Фокус дня */}
+          {(forecast.focus?.length ?? 0) > 0 && (
+            <Card className="border border-neutral-200 bg-white mb-4">
+              <CardContent className="p-4">
+                <div className="font-extrabold mb-2">Фокус дня</div>
+                <ul className="list-disc pl-5 space-y-1">
+                  {forecast.focus!.map((item, idx) => (
+                    <li key={idx} className="text-neutral-800">{item}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Сферы */}
+          <Card className="border border-neutral-200 bg-white mb-4">
+            <CardContent className="p-4">
+              <div className="font-extrabold mb-3">Сферы</div>
+
+              <section className="mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <Heart className="w-3.5 h-3.5" />
+                  <span className="font-medium">Отношения</span>
+                </div>
+                <p className="text-neutral-700">{forecast.love || forecast.forecast?.love || '—'}</p>
+              </section>
+
+              <section className="mb-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span className="font-medium">Работа</span>
+                </div>
+                <p className="text-neutral-700">{forecast.work || forecast.forecast?.work || '—'}</p>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-1">
+                  <Smile className="w-3.5 h-3.5" />
+                  <span className="font-medium">Настроение</span>
+                </div>
+                <p className="text-neutral-700">{forecast.mood || forecast.forecast?.mood || '—'}</p>
+              </section>
+            </CardContent>
+          </Card>
+
+          {/* Практики */}
+          <Card className="border border-neutral-200 bg-white">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="font-extrabold">Практики дня</div>
+                <Lightbulb className="w-5 h-5 text-neutral-600" />
+              </div>
+
+              {Array.isArray(forecast.practices) && forecast.practices.length > 0 ? (
+                <ol className="list-decimal pl-5 space-y-1 text-neutral-800">
+                  {forecast.practices.map((p, i) => <li key={i}>{p}</li>)}
+                </ol>
+              ) : (
+                <p className="text-neutral-600">Нет практик на сегодня.</p>
+              )}
+
+              {/* На проде повесьте навигацию/роутер */}
+              <a
+                href="/practices"
+                className="inline-block mt-3 h-10 px-4 py-2 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold text-sm leading-6 no-underline"
+              >
+                Открыть практики
+              </a>
+            </CardContent>
+          </Card>
         </>
       )}
     </section>

@@ -14,6 +14,12 @@ export interface DailyForecast {
   tone: number;
   wavespell: number;
   is_gap: boolean;
+  brief?: string;
+  focus?: string[];
+  practices?: string[];
+  love?: string;
+  work?: string;
+  mood?: string;
   forecast: {
     intro: string;
     love: string;
