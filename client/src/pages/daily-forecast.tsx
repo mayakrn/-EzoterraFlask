@@ -18,23 +18,42 @@ export default function DailyForecastPage() {
     new Date().toISOString().split('T')[0]
   );
 
-  const {
-    data: forecast,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<DailyForecast>({
-    queryKey: ['/api/daily', selectedDate],
-    queryFn: () => mayanApi.getDailyForecast(selectedDate),
-    enabled: false, // триггерим вручную
+  // Моковые данные для демонстрации дизайна
+  const [isLoading, setIsLoading] = useState(false);
+  const [forecast] = useState<DailyForecast>({
+    kin: 127,
+    seal: 7,
+    tone: 10,
+    wavespell: 10,
+    is_gap: false,
+    brief: "Сегодня день планетарного проявления. Время для реализации задуманного и воплощения идей в жизнь.",
+    focus: [
+      "Концентрация на конкретных задачах",
+      "Завершение начатых проектов", 
+      "Практическое применение знаний"
+    ],
+    practices: [
+      "Медитация на завершение",
+      "Работа с кристаллами",
+      "Ведение дневника благодарности"
+    ],
+    love: "Время для открытых разговоров в отношениях. Будьте честны и прямолинейны в выражении чувств.",
+    work: "Отличный день для завершения проектов и постановки новых целей. Ваша продуктивность на высоте.",
+    mood: "Стабильное, уверенное настроение. Чувство внутренней силы и готовности к действиям.",
+    forecast: {
+      intro: "Сегодня день планетарного проявления",
+      love: "Время для открытых разговоров",
+      work: "Отличный день для завершения проектов",
+      mood: "Стабильное, уверенное настроение",
+      tips: "Сосредоточьтесь на практических задачах"
+    }
   });
 
-  useEffect(() => {
-    refetch();
-  }, [refetch]);
-
   const handleGetForecast = () => {
-    refetch();
+    setIsLoading(true);
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
   };
 
   return (
@@ -71,12 +90,9 @@ export default function DailyForecastPage() {
         <div className="text-center py-8 text-neutral-600">Загрузка прогноза…</div>
       )}
 
-      {isError && !isLoading && (
-        <div className="text-center py-8 text-red-600">Не удалось получить данные. Попробуйте позже.</div>
-      )}
 
       {/* Контент */}
-      {!!forecast && !isLoading && !isError && (
+      {!!forecast && !isLoading && (
         <>
           {/* Кин + базовая инфа */}
           <Card className="border border-neutral-200 bg-white mb-4">
