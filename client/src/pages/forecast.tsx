@@ -1,130 +1,216 @@
-// Forecast.tsx
 import { useEffect, useState } from 'react';
-
-// ВАЖНО: оставьте ваши импорты API/типов, если они уже были.
-// Ниже — без реального API, чтобы вы сразу увидели новый вид.
-type Data = {
-  date: string; kin: number; seal: string; tone: string; wavespell: string;
-  brief: string; focus: string[]; love: string; work: string; mood: string; practices: string[];
-};
+import { DailyResponse } from '@/types/mayan';
 
 export default function ForecastPage() {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<DailyResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Заглушка — только чтобы увидеть новый ДИЗАЙН
-    const today = new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
-    setTimeout(()=> {
+    // Заглушка — демо-данные согласно спецификации
+    const today = new Date().toLocaleDateString('ru-RU', { 
+      day: 'numeric', 
+      month: 'long', 
+      year: 'numeric' 
+    });
+    
+    setTimeout(() => {
       setData({
         date: today,
         kin: 128,
         seal: 'Жёлтая Звезда',
         tone: 'Тон 11 — Спектральный',
         wavespell: 'Волн. модуль Синей Обезьяны',
-        brief: 'День освобождения от лишнего. Лёгкость и чувство меры.',
-        focus: ['Простота в действиях','Чистота пространства','Творчество без перфекционизма'],
-        love: 'Доброжелательность и честность без резкости.',
-        work: 'Резать лишнее, доводить начатое, улучшать форму.',
-        mood: 'Порядок даёт спокойствие.',
-        practices: ['15 мин: чистка файлов/стола','Дыхание 4-4-6 (5 циклов)','Заметка «где я усложняю?»']
+        brief: 'День освобождения от лишнего. Лёгкость и чувство меры. Время для завершения циклов.',
+        focus: [
+          'Простота в действиях',
+          'Чистота пространства', 
+          'Творчество без перфекционизма',
+          'Завершение проектов'
+        ],
+        love: 'Доброжелательность и честность без резкости. Время для искренних разговоров и взаимопонимания.',
+        work: 'Резать лишнее, доводить начатое, улучшать форму. Фокус на качестве, а не количестве.',
+        mood: 'Порядок даёт спокойствие. Внутренняя гармония через упрощение.',
+        practices: [
+          '15 мин: чистка файлов/стола',
+          'Дыхание 4-4-6 (5 циклов)',
+          'Заметка «где я усложняю?»',
+          'Медитация завершения дня'
+        ]
       });
       setLoading(false);
     }, 300);
   }, []);
 
   return (
-    <section className="px-4 py-6 max-w-[480px] mx-auto text-[#111]">
-      {/* МАРКЕР, что подключился новый макет */}
-      <h1 className="text-center text-sm uppercase tracking-widest text-neutral-500 mb-1">
+    <div 
+      className="px-4 py-6 max-w-[480px] mx-auto" 
+      style={{ 
+        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Arial, sans-serif',
+        color: 'var(--ez-black)'
+      }}
+    >
+      {/* Маркер */}
+      <div className="text-center text-sm uppercase tracking-widest mb-1" style={{ color: 'var(--ez-muted)' }}>
         EZOTERRA · МАЙЯ — НОВЫЙ МАКЕТ v1
-      </h1>
+      </div>
 
+      {/* Заголовок секции */}
       <header className="mb-4">
         <h2 className="text-xl font-extrabold">Кин дня</h2>
-        <p className="text-sm text-neutral-500">Ежедневный прогноз по майянскому календарю</p>
+        <p className="text-sm" style={{ color: 'var(--ez-muted)' }}>
+          Ежедневный прогноз по майянскому календарю
+        </p>
       </header>
 
-      {loading && <div className="state">Загрузка…</div>}
+      {/* Состояние загрузки */}
+      {loading && (
+        <div className="state">
+          Загрузка…
+        </div>
+      )}
 
-      {!loading && data && (
+      {/* Состояние ошибки */}
+      {error && !loading && (
+        <div className="state" style={{ color: '#dc2626' }}>
+          Не удалось получить данные
+        </div>
+      )}
+
+      {/* Контент */}
+      {data && !loading && !error && (
         <>
-          {/* Инфо-карточка */}
+          {/* Карточка "Инфо" */}
           <Card>
+            {/* Центр: круглый бейдж с Кином */}
             <div className="flex items-center justify-center mb-3">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-neutral-900 text-white">
-                <span className="text-2xl font-bold">{data.kin}</span>
+              <div 
+                className="inline-flex items-center justify-center w-14 h-14 rounded-full text-white font-bold"
+                style={{ background: 'var(--ez-black)' }}
+              >
+                <span className="text-2xl">{data.kin}</span>
               </div>
             </div>
+            
+            {/* Сетка 3 колонки */}
             <div className="grid grid-cols-3 gap-3 text-center">
-              <InfoCell label="Печать" value={data.seal}/>
-              <InfoCell label="Тон" value={data.tone}/>
-              <InfoCell label="Волна" value={data.wavespell}/>
+              <InfoCell label="Печать" value={data.seal} />
+              <InfoCell label="Тон" value={data.tone} />
+              <InfoCell label="Волна" value={data.wavespell} />
             </div>
-            <div className="mt-3 text-center text-xs text-neutral-500">{data.date}</div>
+            
+            {/* Дата */}
+            <div className="mt-3 text-center text-xs" style={{ color: 'var(--ez-muted)' }}>
+              {data.date}
+            </div>
           </Card>
 
-          {/* Кратко */}
+          {/* Карточка "Кратко" */}
           <Card>
             <Title>Кратко</Title>
-            <p className="text-neutral-700 leading-relaxed">{data.brief}</p>
+            <p className="leading-relaxed" style={{ color: 'var(--ez-muted)' }}>
+              {data.brief}
+            </p>
           </Card>
 
-          {/* Фокус дня */}
-          <Card>
-            <Title>Фокус дня</Title>
-            <ul className="list-disc pl-5 space-y-1 text-neutral-800">
-              {data.focus.map((x,i)=>(<li key={i}>{x}</li>))}
-            </ul>
-          </Card>
+          {/* Карточка "Фокус дня" — только если есть focus */}
+          {data.focus && data.focus.length > 0 && (
+            <Card>
+              <Title>Фокус дня</Title>
+              <ul className="list-disc pl-5 space-y-1" style={{ color: 'var(--ez-black)' }}>
+                {data.focus.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
-          {/* Сферы */}
+          {/* Карточка "Сферы" */}
           <Card>
             <Title>Сферы</Title>
+            
             <Chip>Отношения</Chip>
-            <p className="text-neutral-700 mb-3">{data.love}</p>
+            <p className="mb-3 leading-relaxed" style={{ color: 'var(--ez-muted)' }}>
+              {data.love}
+            </p>
+            
             <Chip>Работа</Chip>
-            <p className="text-neutral-700 mb-3">{data.work}</p>
+            <p className="mb-3 leading-relaxed" style={{ color: 'var(--ez-muted)' }}>
+              {data.work}
+            </p>
+            
             <Chip>Настроение</Chip>
-            <p className="text-neutral-700">{data.mood}</p>
+            <p className="leading-relaxed" style={{ color: 'var(--ez-muted)' }}>
+              {data.mood}
+            </p>
           </Card>
 
-          {/* Практики */}
-          <Card>
-            <div className="flex items-center justify-between mb-2">
-              <Title>Практики дня</Title>
-            </div>
-            <ol className="list-decimal pl-5 space-y-1 text-neutral-800">
-              {data.practices.map((p,i)=>(<li key={i}>{p}</li>))}
-            </ol>
-            <a href="#"
-               className="inline-block mt-3 h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold">
-              Открыть практики
-            </a>
-          </Card>
+          {/* Карточка "Практики дня" — только если есть practices */}
+          {data.practices && data.practices.length > 0 && (
+            <Card>
+              <div className="flex items-center justify-between mb-2">
+                <Title>Практики дня</Title>
+              </div>
+              
+              <ol className="list-decimal pl-5 space-y-1 mb-4" style={{ color: 'var(--ez-black)' }}>
+                {data.practices.map((practice, i) => (
+                  <li key={i}>{practice}</li>
+                ))}
+              </ol>
+              
+              <button 
+                className="h-10 px-4 rounded-[10px] text-white font-semibold text-sm transition-colors hover:bg-black"
+                style={{ background: 'var(--ez-black)' }}
+              >
+                Открыть практики
+              </button>
+            </Card>
+          )}
         </>
       )}
-    </section>
-  );
-}
-
-function Card({children}:{children:any}) {
-  return <div className="border border-neutral-200 bg-white rounded-[14px] p-4 mb-4">{children}</div>;
-}
-function Title({children}:{children:any}) {
-  return <div className="font-extrabold mb-2">{children}</div>;
-}
-function InfoCell({label,value}:{label:string; value:string}) {
-  return (
-    <div>
-      <p className="text-[11px] uppercase tracking-wide text-neutral-500">{label}</p>
-      <p className="font-semibold">{value}</p>
     </div>
   );
 }
-function Chip({children}:{children:any}) {
+
+// Компоненты
+function Card({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 text-xs mb-2">
+    <div 
+      className="bg-white rounded-[14px] p-4 mb-4"
+      style={{ 
+        border: `1px solid var(--ez-border)`,
+        boxShadow: '0 1px 2px rgba(17,17,17,0.06), 0 6px 24px rgba(17,17,17,0.06)'
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Title({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="font-extrabold mb-2" style={{ color: 'var(--ez-black)' }}>
+      {children}
+    </div>
+  );
+}
+
+function InfoCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[11px] uppercase tracking-wide" style={{ color: 'var(--ez-muted)' }}>
+        {label}
+      </p>
+      <p className="font-semibold" style={{ color: 'var(--ez-black)' }}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="chip">
       {children}
     </span>
   );

@@ -73,6 +73,13 @@
   --gold-400: hsl(43 96% 56%);
   --gold-500: hsl(37 91% 55%);
   --gold-600: hsl(32 95% 44%);
+  
+  /* Ezoterra палитра */
+  --ez-primary: #A274F6;
+  --ez-black: #111111;
+  --ez-muted: #666666;
+  --ez-border: #EAEAEA;
+  --ez-bg: #F7F7F8;
   --gold-700: hsl(26 90% 37%);
   --gold-800: hsl(23 83% 31%);
   --gold-900: hsl(22 78% 26%);
@@ -164,4 +171,8 @@
 
 .state { 
   @apply flex items-center justify-center p-4 bg-neutral-50 text-neutral-500 border border-neutral-200 rounded-lg; 
+}
+
+.chip { 
+  @apply inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 text-xs mb-2; 
 }

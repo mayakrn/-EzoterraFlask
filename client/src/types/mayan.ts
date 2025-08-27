@@ -29,6 +29,21 @@ export interface DailyForecast {
   };
 }
 
+// Контракт данных согласно спецификации Ezoterra
+export interface DailyResponse {
+  date: string;          // локализованная строка даты или ISO
+  kin: number;
+  seal: string;          // "Жёлтая Звезда"
+  tone: string;          // "Тон 11 — Спектральный"
+  wavespell: string;     // "Волн. модуль Синей Обезьяны"
+  brief: string;         // 1–3 предложения
+  focus: string[];       // 0–5 пунктов
+  love: string;          // текст
+  work: string;          // текст
+  mood: string;          // текст
+  practices: string[];   // 0–5 пунктов
+}
+
 export interface TelegramUser {
   id: number;
   first_name: string;
