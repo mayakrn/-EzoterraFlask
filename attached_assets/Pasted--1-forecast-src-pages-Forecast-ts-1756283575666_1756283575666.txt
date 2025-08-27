@@ -1,0 +1,190 @@
+Шаг 1. Найдём реальный файл страницы /forecast
+
+Скорее всего это один из них:
+
+src/pages/Forecast.tsx / src/pages/forecast.tsx
+
+client/src/pages/Forecast.tsx / client/src/pages/daily-forecast.tsx
+
+или компонент ForecastPage в src/pages/index.ts
+
+Сделайте быстрый поиск по проекту: Ctrl/Cmd+Shift+F → введите строку из текущей страницы, например Краткий прогноз или Почему мы используем майянскую систему. Откройте найденный файл — это и есть реальный компонент /forecast.
+
+Шаг 2. Подменим контент на новый макет (белые карточки)
+
+Вставьте этот файл полностью вместо содержимого найденной страницы (имя файла оставьте таким же, как было):
+
+// Forecast.tsx (или тот файл, что реально рендерит /forecast)
+import { useEffect, useState } from 'react';
+
+// ВАЖНО: оставьте ваши импорты API/типов, если они уже были.
+// Ниже — без реального API, чтобы вы сразу увидели новый вид.
+type Data = {
+  date: string; kin: number; seal: string; tone: string; wavespell: string;
+  brief: string; focus: string[]; love: string; work: string; mood: string; practices: string[];
+};
+
+export default function ForecastPage() {
+  const [data, setData] = useState<Data | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Заглушка — только чтобы увидеть новый ДИЗАЙН
+    const today = new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+    setTimeout(()=> {
+      setData({
+        date: today,
+        kin: 128,
+        seal: 'Жёлтая Звезда',
+        tone: 'Тон 11 — Спектральный',
+        wavespell: 'Волн. модуль Синей Обезьяны',
+        brief: 'День освобождения от лишнего. Лёгкость и чувство меры.',
+        focus: ['Простота в действиях','Чистота пространства','Творчество без перфекционизма'],
+        love: 'Доброжелательность и честность без резкости.',
+        work: 'Резать лишнее, доводить начатое, улучшать форму.',
+        mood: 'Порядок даёт спокойствие.',
+        practices: ['15 мин: чистка файлов/стола','Дыхание 4-4-6 (5 циклов)','Заметка «где я усложняю?»']
+      });
+      setLoading(false);
+    }, 300);
+  }, []);
+
+  return (
+    <section className="px-4 py-6 max-w-[480px] mx-auto text-[#111]">
+      {/* МАРКЕР, что подключился новый макет */}
+      <h1 className="text-center text-sm uppercase tracking-widest text-neutral-500 mb-1">
+        EZOTERRA · МАЙЯ — НОВЫЙ МАКЕТ v1
+      </h1>
+
+      <header className="mb-4">
+        <h2 className="text-xl font-extrabold">Кин дня</h2>
+        <p className="text-sm text-neutral-500">Ежедневный прогноз по майянскому календарю</p>
+      </header>
+
+      {loading && <div className="state">Загрузка…</div>}
+
+      {!loading && data && (
+        <>
+          {/* Инфо-карточка */}
+          <Card>
+            <div className="flex items-center justify-center mb-3">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-neutral-900 text-white">
+                <span className="text-2xl font-bold">{data.kin}</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <InfoCell label="Печать" value={data.seal}/>
+              <InfoCell label="Тон" value={data.tone}/>
+              <InfoCell label="Волна" value={data.wavespell}/>
+            </div>
+            <div className="mt-3 text-center text-xs text-neutral-500">{data.date}</div>
+          </Card>
+
+          {/* Кратко */}
+          <Card>
+            <Title>Кратко</Title>
+            <p className="text-neutral-700 leading-relaxed">{data.brief}</p>
+          </Card>
+
+          {/* Фокус дня */}
+          <Card>
+            <Title>Фокус дня</Title>
+            <ul className="list-disc pl-5 space-y-1 text-neutral-800">
+              {data.focus.map((x,i)=>(<li key={i}>{x}</li>))}
+            </ul>
+          </Card>
+
+          {/* Сферы */}
+          <Card>
+            <Title>Сферы</Title>
+            <Chip>Отношения</Chip>
+            <p className="text-neutral-700 mb-3">{data.love}</p>
+            <Chip>Работа</Chip>
+            <p className="text-neutral-700 mb-3">{data.work}</p>
+            <Chip>Настроение</Chip>
+            <p className="text-neutral-700">{data.mood}</p>
+          </Card>
+
+          {/* Практики */}
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <Title>Практики дня</Title>
+            </div>
+            <ol className="list-decimal pl-5 space-y-1 text-neutral-800">
+              {data.practices.map((p,i)=>(<li key={i}>{p}</li>))}
+            </ol>
+            <a href="#"
+               className="inline-block mt-3 h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold">
+              Открыть практики
+            </a>
+          </Card>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Card({children}:{children:any}) {
+  return <div className="border border-neutral-200 bg-white rounded-[14px] p-4 mb-4">{children}</div>;
+}
+function Title({children}:{children:any}) {
+  return <div className="font-extrabold mb-2">{children}</div>;
+}
+function InfoCell({label,value}:{label:string; value:string}) {
+  return (
+    <div>
+      <p className="text-[11px] uppercase tracking-wide text-neutral-500">{label}</p>
+      <p className="font-semibold">{value}</p>
+    </div>
+  );
+}
+function Chip({children}:{children:any}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 text-xs mb-2">
+      {children}
+    </span>
+  );
+}
+
+
+Это чистая «белая» версия. Она не трогает ваш API. Мы просто отключили реальные запросы, чтобы вы 100% увидели новый вид. Потом вернём useQuery и ваш mayanApi.
+
+Шаг 3. Если у вас Tailwind — добавьте 2 утилиты (разово)
+
+В src/index.css (или client/src/index.css) добавьте в конец:
+
+.state{ @apply flex items-center justify-center p-4 bg-neutral-50 text-neutral-500 border border-neutral-200 rounded-lg; }
+
+
+(Если уже есть — ничего не делайте.)
+
+Шаг 4. Убедимся, что роут /forecast реально рендерит этот компонент
+
+Откройте файл, где объявлены роуты (обычно App.tsx или src/router.tsx) и проверьте, что путь /forecast указывает на именно этот компонент. Пример:
+
+// App.tsx
+import ForecastPage from './pages/Forecast'; // путь к вашему файлу
+
+<Routes>
+  <Route path="/forecast" element={<ForecastPage />} />
+  {/* ... */}
+</Routes>
+
+
+Если там был другой импорт (DailyForecastPage и т.п.) — замените на наш.
+
+Шаг 5. Перезапуск и кэш
+
+В Replit нажмите Stop → Run (чтобы перекомпилилось).
+
+Откройте /forecast?nocache=1 или сделайте Hard Reload (Cmd/Ctrl+Shift+R).
+
+Если стоит Service Worker/PWA — в DevTools → Application → Clear storage → Clear site data.
+
+Почему на скрине «ничего не изменилось»
+
+Вы по-прежнему видите старый фиолетовый экран — значит:
+
+Роут /forecast всё ещё рендерит старый компонент (наш новый файл не подключён), или
+
+сборка/кэш не обновились.

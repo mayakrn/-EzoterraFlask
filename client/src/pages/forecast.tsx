@@ -1,283 +1,131 @@
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, Download, AlertCircle } from 'lucide-react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { Link } from 'wouter';
-import { mayanApi } from '@/lib/api';
-import { getProfile } from '@/lib/profile';
-import { useToast } from '@/hooks/use-toast';
-import { useExplainTexts, useFirstVisit } from '@/hooks/use-explain-texts';
+// Forecast.tsx
+import { useEffect, useState } from 'react';
 
-export default function Forecast() {
-  const { toast } = useToast();
-  const profile = getProfile();
-  const { texts } = useExplainTexts();
-  const { isFirstVisit, markSeen } = useFirstVisit();
+// ВАЖНО: оставьте ваши импорты API/типов, если они уже были.
+// Ниже — без реального API, чтобы вы сразу увидели новый вид.
+type Data = {
+  date: string; kin: number; seal: string; tone: string; wavespell: string;
+  brief: string; focus: string[]; love: string; work: string; mood: string; practices: string[];
+};
+
+export default function ForecastPage() {
+  const [data, setData] = useState<Data | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isFirstVisit) {
-      markSeen();
-    }
-  }, [isFirstVisit, markSeen]);
-
-  // Краткий прогноз
-  const { data: shortForecast, isLoading: isShortLoading } = useQuery({
-    queryKey: ['/api/ui/forecast-field'],
-    queryFn: () => mayanApi.getForecastField({}),
-  });
-
-  // Полный прогноз
-  const { data: fullForecast, isLoading: isFullLoading } = useQuery({
-    queryKey: ['/api/daily'],
-    queryFn: () => mayanApi.getDailyForecast(),
-  });
-
-  // Генерация PDF
-  const pdfMutation = useMutation({
-    mutationFn: () => mayanApi.generatePdf({
-      tg_name: profile.name,
-      birth_date: profile.birth_date,
-    }),
-    onSuccess: (blob) => {
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      a.download = `Ezoterra_Maya_forecast_${profile.name}_${new Date().toISOString().split('T')[0]}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      
-      toast({
-        title: "Успех",
-        description: "PDF прогноз скачан",
+    // Заглушка — только чтобы увидеть новый ДИЗАЙН
+    const today = new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+    setTimeout(()=> {
+      setData({
+        date: today,
+        kin: 128,
+        seal: 'Жёлтая Звезда',
+        tone: 'Тон 11 — Спектральный',
+        wavespell: 'Волн. модуль Синей Обезьяны',
+        brief: 'День освобождения от лишнего. Лёгкость и чувство меры.',
+        focus: ['Простота в действиях','Чистота пространства','Творчество без перфекционизма'],
+        love: 'Доброжелательность и честность без резкости.',
+        work: 'Резать лишнее, доводить начатое, улучшать форму.',
+        mood: 'Порядок даёт спокойствие.',
+        practices: ['15 мин: чистка файлов/стола','Дыхание 4-4-6 (5 циклов)','Заметка «где я усложняю?»']
       });
-    },
-    onError: () => {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось создать PDF",
-        variant: "destructive", 
-      });
-    },
-  });
+      setLoading(false);
+    }, 300);
+  }, []);
 
   return (
-    <section className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 pb-20">
-      <div className="px-4 pt-4 max-w-md mx-auto">
-        {/* Кнопка назад */}
-        <Link href="/">
-          <div className="inline-flex items-center text-white/70 hover:text-white mb-4 text-sm cursor-pointer">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Назад на главную
-          </div>
-        </Link>
+    <section className="px-4 py-6 max-w-[480px] mx-auto text-[#111]">
+      {/* МАРКЕР, что подключился новый макет */}
+      <h1 className="text-center text-sm uppercase tracking-widest text-neutral-500 mb-1">
+        EZOTERRA · МАЙЯ — НОВЫЙ МАКЕТ v1
+      </h1>
 
-        <h1 className="text-2xl font-bold text-white mb-6 text-center">Прогноз</h1>
+      <header className="mb-4">
+        <h2 className="text-xl font-extrabold">Кин дня</h2>
+        <p className="text-sm text-neutral-500">Ежедневный прогноз по майянскому календарю</p>
+      </header>
 
-        {/* Краткий прогноз */}
-        <Card className="card-gradient mb-4">
-          <CardContent className="p-4">
-            <h2 className="text-white font-medium text-lg mb-3">Краткий прогноз</h2>
-            {isShortLoading ? (
-              <p className="text-white/70">Загружаю прогноз...</p>
-            ) : (
-              <p className="text-white/80 text-sm leading-relaxed">
-                {shortForecast || 'Краткий прогноз на сегодня'}
-              </p>
-            )}
-            
-            {/* Кнопка скачать PDF */}
-            <Button
-              onClick={() => pdfMutation.mutate()}
-              disabled={pdfMutation.isPending || !profile.birth_date}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white mt-4"
-              data-testid="btn-download-pdf"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              {pdfMutation.isPending ? 'Создаю PDF...' : 'Скачать PDF'}
-            </Button>
-            
-            {!profile.birth_date && (
-              <p className="text-yellow-300 text-xs mt-2 text-center">
-                Укажите дату рождения в профиле для генерации PDF
-              </p>
-            )}
-          </CardContent>
-        </Card>
+      {loading && <div className="state">Загрузка…</div>}
 
-        {/* Полная интерпретация */}
-        {fullForecast && (
-          <Card className="card-gradient mb-4">
-            <CardContent className="p-4">
-              <h2 className="text-white font-medium text-lg mb-3">Полная интерпретация</h2>
-              
-              <div className="text-center mb-4">
-                <h3 className="text-yellow-300 text-xl font-serif">Кин {fullForecast.kin}</h3>
-                <div className="flex justify-center space-x-4 text-xs text-white/70 mt-1">
-                  <span>Печать {fullForecast.seal}</span>
-                  <span>Тон {fullForecast.tone}</span>
-                  <span>Волна {fullForecast.wavespell}</span>
-                </div>
+      {!loading && data && (
+        <>
+          {/* Инфо-карточка */}
+          <Card>
+            <div className="flex items-center justify-center mb-3">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-neutral-900 text-white">
+                <span className="text-2xl font-bold">{data.kin}</span>
               </div>
-
-              <Accordion type="single" collapsible className="space-y-2">
-                {fullForecast.forecast.love && (
-                  <AccordionItem value="love" className="border border-white/20 rounded-lg">
-                    <AccordionTrigger className="text-white hover:text-yellow-300 px-4">
-                      Отношения
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      {fullForecast.forecast.love}
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {fullForecast.forecast.work && (
-                  <AccordionItem value="work" className="border border-white/20 rounded-lg">
-                    <AccordionTrigger className="text-white hover:text-yellow-300 px-4">
-                      Работа
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      {fullForecast.forecast.work}
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {fullForecast.forecast.mood && (
-                  <AccordionItem value="mood" className="border border-white/20 rounded-lg">
-                    <AccordionTrigger className="text-white hover:text-yellow-300 px-4">
-                      Настроение
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      {fullForecast.forecast.mood}
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-
-                {fullForecast.forecast.tips && (
-                  <AccordionItem value="tips" className="border border-white/20 rounded-lg">
-                    <AccordionTrigger className="text-white hover:text-yellow-300 px-4">
-                      Советы
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      {fullForecast.forecast.tips}
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
-              </Accordion>
-            </CardContent>
+            </div>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <InfoCell label="Печать" value={data.seal}/>
+              <InfoCell label="Тон" value={data.tone}/>
+              <InfoCell label="Волна" value={data.wavespell}/>
+            </div>
+            <div className="mt-3 text-center text-xs text-neutral-500">{data.date}</div>
           </Card>
-        )}
 
-        {isFullLoading && (
-          <Card className="card-gradient">
-            <CardContent className="p-4">
-              <p className="text-white/70 text-center">Загружаю полный прогноз...</p>
-            </CardContent>
+          {/* Кратко */}
+          <Card>
+            <Title>Кратко</Title>
+            <p className="text-neutral-700 leading-relaxed">{data.brief}</p>
           </Card>
-        )}
 
-        {/* Объяснительные блоки */}
-        {texts && (
-          <div className="space-y-4 mt-6">
-            {/* Почему майянская система */}
-            <Card className="card-gradient">
-              <CardContent className="p-0">
-                <Accordion type="single" collapsible defaultValue={isFirstVisit ? "why-non-classic" : undefined}>
-                  <AccordionItem value="why-non-classic" className="border-none">
-                    <AccordionTrigger 
-                      className="text-white hover:text-yellow-300 px-4 py-4 text-left"
-                      data-testid="accordion-why-trigger"
-                    >
-                      {texts.forecast.why.title}
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      <div dangerouslySetInnerHTML={{ __html: texts.forecast.why.body.replace(/\n/g, '<br>') }} />
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </CardContent>
-            </Card>
+          {/* Фокус дня */}
+          <Card>
+            <Title>Фокус дня</Title>
+            <ul className="list-disc pl-5 space-y-1 text-neutral-800">
+              {data.focus.map((x,i)=>(<li key={i}>{x}</li>))}
+            </ul>
+          </Card>
 
-            {/* Как рассчитывается прогноз */}
-            <Card className="card-gradient">
-              <CardContent className="p-0">
-                <Accordion type="single" collapsible>
-                  <AccordionItem value="how-we-calc" className="border-none">
-                    <AccordionTrigger 
-                      className="text-white hover:text-yellow-300 px-4 py-4 text-left"
-                      data-testid="accordion-how-trigger"
-                    >
-                      {texts.forecast.how.title}
-                    </AccordionTrigger>
-                    <AccordionContent className="text-white/80 px-4 pb-4">
-                      {!profile.birth_date && (
-                        <Card className="bg-yellow-600/20 border-yellow-400/50 mb-4">
-                          <CardContent className="p-3">
-                            <div className="flex items-start space-x-3">
-                              <AlertCircle className="w-5 h-5 text-yellow-400 mt-0.5 flex-shrink-0" />
-                              <div className="flex-1">
-                                <p className="text-white text-sm mb-2">Укажите дату рождения в Профиле</p>
-                                <Button 
-                                  size="sm" 
-                                  className="bg-yellow-600 hover:bg-yellow-700 text-white text-xs"
-                                  data-testid="btn-open-profile-from-how"
-                                  onClick={() => window.dispatchEvent(new CustomEvent('openProfile'))}
-                                >
-                                  Открыть профиль
-                                </Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      )}
-                      <div dangerouslySetInnerHTML={{ __html: texts.forecast.how.body.replace(/\n/g, '<br>') }} />
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </CardContent>
-            </Card>
+          {/* Сферы */}
+          <Card>
+            <Title>Сферы</Title>
+            <Chip>Отношения</Chip>
+            <p className="text-neutral-700 mb-3">{data.love}</p>
+            <Chip>Работа</Chip>
+            <p className="text-neutral-700 mb-3">{data.work}</p>
+            <Chip>Настроение</Chip>
+            <p className="text-neutral-700">{data.mood}</p>
+          </Card>
 
-            {/* FAQ */}
-            <Card className="card-gradient">
-              <CardContent className="p-0">
-                <Accordion type="single" collapsible>
-                  {texts.forecast.faq.map((faq, index) => (
-                    <AccordionItem key={index} value={`faq-${index}`} className="border-none">
-                      <AccordionTrigger 
-                        className="text-white hover:text-yellow-300 px-4 py-4 text-left"
-                        data-testid={`faq-trigger-${index}`}
-                      >
-                        {faq.q}
-                      </AccordionTrigger>
-                      <AccordionContent className="text-white/80 px-4 pb-4">
-                        {faq.a}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* Кнопка вернуться на главную */}
-        <div className="text-center mt-6">
-          <Link href="/">
-            <Button
-              variant="outline"
-              className="bg-white/10 border-white/30 text-white hover:bg-white/20"
-              data-testid="btn-back-home"
-            >
-              Вернуться на Главную
-            </Button>
-          </Link>
-        </div>
-      </div>
+          {/* Практики */}
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <Title>Практики дня</Title>
+            </div>
+            <ol className="list-decimal pl-5 space-y-1 text-neutral-800">
+              {data.practices.map((p,i)=>(<li key={i}>{p}</li>))}
+            </ol>
+            <a href="#"
+               className="inline-block mt-3 h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold">
+              Открыть практики
+            </a>
+          </Card>
+        </>
+      )}
     </section>
+  );
+}
+
+function Card({children}:{children:any}) {
+  return <div className="border border-neutral-200 bg-white rounded-[14px] p-4 mb-4">{children}</div>;
+}
+function Title({children}:{children:any}) {
+  return <div className="font-extrabold mb-2">{children}</div>;
+}
+function InfoCell({label,value}:{label:string; value:string}) {
+  return (
+    <div>
+      <p className="text-[11px] uppercase tracking-wide text-neutral-500">{label}</p>
+      <p className="font-semibold">{value}</p>
+    </div>
+  );
+}
+function Chip({children}:{children:any}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 text-xs mb-2">
+      {children}
+    </span>
   );
 }
