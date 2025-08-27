@@ -32,10 +32,18 @@ export default function Home() {
   });
 
   // Практики дня
-  const { data: practicesText } = useQuery({
+  const { data: practicesText, isLoading: practicesLoading } = useQuery({
     queryKey: ['/api/ui/practice-field'],
     queryFn: () => mayanApi.getPracticeField(),
+    retry: 1,
+    staleTime: 5000,
   });
+
+  // Fallback данные для практик (когда API недоступен)
+  const fallbackPractices = [
+    "15 мин: чистка файлов/стола",
+    "Дыхание 4-4-6 (5 циклов)",
+  ];
 
   // Формирование персональной строки
   const getPersonalForecast = () => {
@@ -52,7 +60,7 @@ export default function Home() {
   // Разбор практик для отображения 2 карточек
   const practices = practicesText 
     ? practicesText.split('\n').filter(line => line.trim()).slice(0, 2)
-    : [];
+    : (!practicesLoading ? fallbackPractices : []);
 
   const coursesPreview = [
     { title: "Принятие себя", level: "Базовый" },

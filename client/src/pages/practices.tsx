@@ -72,11 +72,41 @@ export default function Practices() {
                   );
                 })
               ) : (
-                <Card className="card-gradient">
-                  <CardContent className="p-4">
-                    <p className="text-white/70 text-center">Практики на сегодня недоступны</p>
-                  </CardContent>
-                </Card>
+                <div className="space-y-3">
+                  <Card className="card-gradient" data-testid="daily-practice-1">
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-center">
+                        <div className="flex-1">
+                          <h3 className="text-white font-medium text-sm">15 мин: чистка файлов/стола</h3>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1 h-auto"
+                        >
+                          <Play className="w-3 h-3 mr-1" />
+                          Начать
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card className="card-gradient" data-testid="daily-practice-2">
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-center">
+                        <div className="flex-1">
+                          <h3 className="text-white font-medium text-sm">Дыхание 4-4-6 (5 циклов)</h3>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1 h-auto"
+                        >
+                          <Play className="w-3 h-3 mr-1" />
+                          Начать
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               )}
             </div>
           )}
