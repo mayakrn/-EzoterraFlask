@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'wouter';
 import { DailyResponse } from '@/types/mayan';
 
 export default function ForecastPage() {
+  const [, setLocation] = useLocation();
   const [data, setData] = useState<DailyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -157,6 +159,7 @@ export default function ForecastPage() {
               <button 
                 className="h-10 px-4 rounded-[10px] text-white font-semibold text-sm transition-colors hover:bg-black"
                 style={{ background: 'var(--ez-black)' }}
+                onClick={() => setLocation('/practices')}
               >
                 Открыть практики
               </button>
