@@ -44,20 +44,16 @@ export default function ForecastPage() {
 
   return (
     <div 
-      className="px-4 py-6 max-w-[480px] mx-auto" 
+      className="px-4 py-6 max-w-[480px] mx-auto min-h-screen"
       style={{ 
         fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Arial, sans-serif',
-        color: 'var(--ez-black)'
+        color: 'var(--ez-black)',
+        background: 'var(--ez-bg)'
       }}
     >
-      {/* Маркер */}
-      <div className="text-center text-sm uppercase tracking-widest mb-1" style={{ color: 'var(--ez-muted)' }}>
-        EZOTERRA · МАЙЯ — НОВЫЙ МАКЕТ v1
-      </div>
-
       {/* Заголовок секции */}
-      <header className="mb-4">
-        <h2 className="text-xl font-extrabold">Кин дня</h2>
+      <header className="mb-4 text-center">
+        <h2 className="text-xl font-extrabold mb-1" style={{ color: 'var(--ez-black)' }}>Кин дня</h2>
         <p className="text-sm" style={{ color: 'var(--ez-muted)' }}>
           Ежедневный прогноз по майянскому календарю
         </p>
