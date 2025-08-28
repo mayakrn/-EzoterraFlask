@@ -1,4 +1,4 @@
-import { Home, GraduationCap, TrendingUp, Heart } from 'lucide-react';
+import { Home, GraduationCap, TrendingUp, Heart, User } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 
 export function BottomNav() {
@@ -6,7 +6,7 @@ export function BottomNav() {
 
   const navItems = [
     { path: '/', label: 'Главная', icon: Home, testId: 'nav-home' },
-    { path: '/courses', label: 'Курсы', icon: GraduationCap, testId: 'nav-courses' },
+    { path: '/profile', label: 'Профиль', icon: User, testId: 'nav-profile' },
     { path: '/forecast', label: 'Прогноз', icon: TrendingUp, testId: 'nav-forecast' },
     { path: '/practices', label: 'Практики', icon: Heart, testId: 'nav-practices' },
   ];

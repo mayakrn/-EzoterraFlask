@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, Star, X, User, Settings, Info, MessageCircle } from 'lucide-react';
+import { useLocation } from 'wouter';
 
 interface HeaderProps {
   onProfileOpen?: () => void;
@@ -8,10 +9,11 @@ interface HeaderProps {
 
 export function Header({ onProfileOpen }: HeaderProps) {
   const [showSidebar, setShowSidebar] = useState(false);
+  const [, setLocation] = useLocation();
 
   const handleMenuItemClick = (item: string) => {
-    if (item === 'profile' && onProfileOpen) {
-      onProfileOpen();
+    if (item === 'profile') {
+      setLocation('/profile');
     }
     setShowSidebar(false);
   };
