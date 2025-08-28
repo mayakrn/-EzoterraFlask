@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import UnsubscribeModal from "@/components/UnsubscribeModal";
+import { useToast } from "@/hooks/use-toast";
 
 type Sub =
   | {
@@ -41,6 +43,9 @@ export default function ProfilePage() {
 
   const [sub, setSub] = useState<Sub>(null);
   const [subLoading, setSubLoading] = useState(true);
+  const [showUnsubModal, setShowUnsubModal] = useState(false);
+  const [unsubRequestSent, setUnsubRequestSent] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     // подтяни актуальную дату из своего источника, если она уже где-то хранится
@@ -258,7 +263,18 @@ export default function ProfilePage() {
               <div className={valc}>{sub.next_charge_date || "—"}</div>
             </div>
 
-            <div className="mt-3">{providerBtn()}</div>
+            <div className="mt-3 flex gap-3 flex-wrap">
+              {providerBtn()}
+              {sub.sub_status === "active" && (
+                <button
+                  onClick={() => setShowUnsubModal(true)}
+                  className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-semibold transition-colors"
+                  data-testid="button-unsubscribe"
+                >
+                  Отказаться
+                </button>
+              )}
+            </div>
 
             <div className="mt-2">
               {/* «мелкая строка» для отмены */}
@@ -271,6 +287,14 @@ export default function ProfilePage() {
               </a>
             </div>
 
+            {unsubRequestSent && (
+              <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-[13px] text-green-700 font-medium">
+                  Заявка на отмену отправлена, ожидайте ответа поддержки.
+                </p>
+              </div>
+            )}
+
             <div className="mt-2 text-[12px] text-neutral-500">
               Отмена действует с конца оплаченного периода. Возвраты — по
               правилам платёжного провайдера.
@@ -278,6 +302,26 @@ export default function ProfilePage() {
           </>
         )}
       </div>
+
+      {/* Модалка отмены подписки */}
+      <UnsubscribeModal
+        open={showUnsubModal}
+        onClose={() => setShowUnsubModal(false)}
+        prefill={{
+          userId: "123456", // В реальном приложении получать из Telegram
+          provider: sub?.provider,
+          rate: sub?.user_rate,
+          subStatus: sub?.sub_status,
+          nextChargeDate: sub?.next_charge_date
+        }}
+        onSuccess={() => {
+          setUnsubRequestSent(true);
+          toast({
+            title: "Заявка отправлена",
+            description: "Мы рассмотрим вашу заявку и свяжемся с вами.",
+          });
+        }}
+      />
     </section>
   );
 }

@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import uuid
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Tuple
 
@@ -342,6 +345,12 @@ try:
 except FileNotFoundError:
     PDF_INDEX = {"users": {}, "birthdates": {}, "daily": {}}
 
+# Unsubscribe logging and rate limiting
+UNSUBS_LOG_PATH = Path("data/unsubs.log").resolve()
+# In-memory rate limiting: {user_id: last_request_timestamp}
+RATE_LIMIT_STORE = {}
+RATE_LIMIT_WINDOW = 30  # seconds
+
 @app.route("/api/profile/set-birthdate", methods=["POST"])
 def api_set_birthdate():
     """Save user's birth date."""
@@ -409,6 +418,66 @@ def api_sub_status():
             "provider": "other",
             "support_url": "https://t.me/ezoterra_support"
         })
+
+@app.route("/api/unsubscribe/request", methods=["POST"])
+def api_unsubscribe_request():
+    """Handle unsubscribe request from user."""
+    try:
+        data = request.json or {}
+        
+        # Validate required fields
+        comment = data.get("comment", "").strip()
+        if not comment:
+            return jsonify({"error": "validation_failed", "fields": {"comment": "Comment is required"}}), 400
+        
+        if len(comment) < 5:
+            return jsonify({"error": "validation_failed", "fields": {"comment": "Comment must be at least 5 characters"}}), 400
+        
+        if len(comment) > 1000:
+            return jsonify({"error": "validation_failed", "fields": {"comment": "Comment must be less than 1000 characters"}}), 400
+        
+        # Rate limiting
+        user_id = data.get("user_id", request.remote_addr)  # fallback to IP
+        current_time = time.time()
+        
+        if user_id in RATE_LIMIT_STORE:
+            time_diff = current_time - RATE_LIMIT_STORE[user_id]
+            if time_diff < RATE_LIMIT_WINDOW:
+                return jsonify({"error": "rate_limited"}), 429
+        
+        RATE_LIMIT_STORE[user_id] = current_time
+        
+        # Create request record
+        request_id = str(uuid.uuid4())
+        timestamp = datetime.utcnow().isoformat() + "Z"
+        
+        log_entry = {
+            "request_id": request_id,
+            "user_id": data.get("user_id"),
+            "username": data.get("username"),
+            "email": data.get("email"),
+            "provider": data.get("provider"),
+            "rate": data.get("rate"),
+            "sub_status": data.get("sub_status"),
+            "next_charge_date": data.get("next_charge_date"),
+            "comment": comment,
+            "user_agent": data.get("user_agent"),
+            "ts": data.get("ts") or timestamp,
+            "created_at": timestamp
+        }
+        
+        # Ensure log directory exists
+        os.makedirs(UNSUBS_LOG_PATH.parent, exist_ok=True)
+        
+        # Write to log file
+        with open(UNSUBS_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(log_entry, ensure_ascii=False) + "\n")
+        
+        return jsonify({"status": "ok", "request_id": request_id})
+        
+    except Exception as e:
+        print(f"Error in unsubscribe request: {e}")  # In production, use proper logging
+        return jsonify({"error": "internal"}), 500
 
 if __name__ == '__main__':
     # Run the Flask development server if executed directly.  In production
