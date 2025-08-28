@@ -342,20 +342,31 @@ try:
 except FileNotFoundError:
     PDF_INDEX = {"users": {}, "birthdates": {}, "daily": {}}
 
+@app.route("/api/profile/set-birthdate", methods=["POST"])
+def api_set_birthdate():
+    """Save user's birth date."""
+    data = request.json or {}
+    user_id = data.get("user_id")
+    birthdate = data.get("birthdate")
+    
+    if not user_id or not birthdate:
+        return jsonify({"error": "user_id and birthdate are required"}), 400
+    
+    # In a real app, save to database
+    # For demo, just return success
+    return jsonify({"status": "ok"})
+
 @app.route("/api/pdf/profile", methods=["GET"])
 def api_pdf_profile():
-    """Return URL to download profile PDF."""
-    tg_id = request.args.get("tg_id")
+    """Return URL to download profile PDF by birthdate."""
     birthdate = request.args.get("birthdate")
-    filename = None
     
-    if tg_id and tg_id in PDF_INDEX.get("users", {}):
-        filename = PDF_INDEX["users"][tg_id]
-    elif birthdate and birthdate in PDF_INDEX.get("birthdates", {}):
-        filename = PDF_INDEX["birthdates"][birthdate]
+    if not birthdate:
+        return jsonify({"error": "birthdate is required"}), 400
     
+    filename = PDF_INDEX.get("birthdates", {}).get(birthdate)
     if not filename:
-        return jsonify({"error": "PDF not found"}), 404
+        return jsonify({"error": "not_found"}), 404
     
     return jsonify({"url": f"/static/pdfs/{filename}"})
 
@@ -384,12 +395,15 @@ def serve_pdf(filename):
 @app.route("/api/subscription/status", methods=["GET"])
 def api_sub_status():
     """Return subscription status for user."""
+    user_id = request.args.get("user_id", "123456")  # Default for demo
+    
     try:
         with open(SUB_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
         return jsonify(data)
     except FileNotFoundError:
         return jsonify({
+            "user_id": user_id,
             "user_rate": "Бесплатный",
             "sub_status": "expired", 
             "provider": "other",
