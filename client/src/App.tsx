@@ -14,6 +14,7 @@ import Forecast from "@/pages/forecast";
 import DailyForecast from "@/pages/daily-forecast";
 import Practices from "@/pages/practices";
 import Courses from "@/pages/courses";
+import Subscription from "@/pages/subscription";
 
 function Router() {
   const [location, setLocation] = useLocation();
@@ -47,6 +48,7 @@ function Router() {
           <Route path="/daily-forecast" component={DailyForecast} />
           <Route path="/practices" component={Practices} />
           <Route path="/courses" component={Courses} />
+          <Route path="/account/subscription" component={Subscription} />
           <Route>
             <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 flex items-center justify-center">
               <div className="text-center text-white">

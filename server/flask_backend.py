@@ -327,6 +327,75 @@ def pdf_generate() -> Any:
     )
 
 
+# PDF and Subscription Management API
+
+from pathlib import Path
+
+PDF_DIR = Path("static/pdfs").resolve()
+INDEX_PATH = Path("pdf_index.json").resolve()
+SUB_PATH = Path("sub_status.json").resolve()
+
+# Load PDF index on startup
+try:
+    with open(INDEX_PATH, "r", encoding="utf-8") as f:
+        PDF_INDEX = json.load(f)
+except FileNotFoundError:
+    PDF_INDEX = {"users": {}, "birthdates": {}, "daily": {}}
+
+@app.route("/api/pdf/profile", methods=["GET"])
+def api_pdf_profile():
+    """Return URL to download profile PDF."""
+    tg_id = request.args.get("tg_id")
+    birthdate = request.args.get("birthdate")
+    filename = None
+    
+    if tg_id and tg_id in PDF_INDEX.get("users", {}):
+        filename = PDF_INDEX["users"][tg_id]
+    elif birthdate and birthdate in PDF_INDEX.get("birthdates", {}):
+        filename = PDF_INDEX["birthdates"][birthdate]
+    
+    if not filename:
+        return jsonify({"error": "PDF not found"}), 404
+    
+    return jsonify({"url": f"/static/pdfs/{filename}"})
+
+@app.route("/api/pdf/daily", methods=["GET"])
+def api_pdf_daily():
+    """Return URL to download daily forecast PDF."""
+    date = request.args.get("date")
+    if not date:
+        return jsonify({"error": "date is required"}), 400
+    
+    filename = PDF_INDEX.get("daily", {}).get(date)
+    if not filename:
+        return jsonify({"error": "Daily PDF not found"}), 404
+    
+    return jsonify({"url": f"/static/pdfs/{filename}"})
+
+@app.route("/static/pdfs/<path:filename>", methods=["GET"])
+def serve_pdf(filename):
+    """Serve PDF files for download."""
+    try:
+        from flask import send_from_directory
+        return send_from_directory(PDF_DIR, filename, mimetype="application/pdf", as_attachment=True)
+    except FileNotFoundError:
+        return jsonify({"error": "File not found"}), 404
+
+@app.route("/api/subscription/status", methods=["GET"])
+def api_sub_status():
+    """Return subscription status for user."""
+    try:
+        with open(SUB_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return jsonify(data)
+    except FileNotFoundError:
+        return jsonify({
+            "user_rate": "Бесплатный",
+            "sub_status": "expired", 
+            "provider": "other",
+            "support_url": "https://t.me/ezoterra_support"
+        })
+
 if __name__ == '__main__':
     # Run the Flask development server if executed directly.  In production
     # this would be run behind a WSGI/ASGI server.

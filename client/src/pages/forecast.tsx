@@ -7,6 +7,27 @@ export default function ForecastPage() {
   const [data, setData] = useState<DailyResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  // PDF download function
+  const downloadProfilePdf = async () => {
+    try {
+      setDownloading(true);
+      const params = new URLSearchParams({ 
+        birthdate: '1990-07-12' // Fallback for demo, would use actual user data
+      });
+      const res = await fetch(`/api/pdf/profile?${params}`);
+      if (!res.ok) throw new Error();
+      const { url } = await res.json();
+      const a = document.createElement('a');
+      a.href = url;
+      a.click();
+    } catch {
+      alert('PDF не найден для вашего профиля');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     // Заглушка — демо-данные согласно спецификации
@@ -60,6 +81,35 @@ export default function ForecastPage() {
           Ежедневный прогноз по майянскому календарю
         </p>
       </header>
+
+      {/* Callout "Что вас сегодня ждёт?" */}
+      <div 
+        className="bg-white rounded-[14px] p-4 mb-4"
+        style={{ 
+          border: `1px solid var(--ez-border)`,
+          boxShadow: '0 1px 2px rgba(17,17,17,0.06), 0 6px 24px rgba(17,17,17,0.06)'
+        }}
+      >
+        <h3 className="font-extrabold mb-2" style={{ color: 'var(--ez-black)' }}>
+          Что вас сегодня ждёт?
+        </h3>
+        <p className="text-sm mb-3 leading-relaxed" style={{ color: 'var(--ez-muted)' }}>
+          Персональный прогноз на основе майянского календаря поможет настроиться на день и принимать верные решения.
+        </p>
+        <ul className="text-sm space-y-1 mb-4" style={{ color: 'var(--ez-black)' }}>
+          <li>• Энергетика дня и рекомендации</li>
+          <li>• Советы для отношений и работы</li>
+          <li>• Практики для гармоничного настроя</li>
+        </ul>
+        <button 
+          onClick={downloadProfilePdf}
+          disabled={downloading}
+          className="inline-flex items-center justify-center h-10 px-4 rounded-lg text-white font-semibold disabled:opacity-60 transition-colors hover:bg-black"
+          style={{ background: 'var(--ez-black)' }}
+        >
+          {downloading ? 'Скачивается...' : 'Скачать PDF'}
+        </button>
+      </div>
 
       {/* Состояние загрузки */}
       {loading && (

@@ -1,0 +1,353 @@
+1) Область работ (Scope)
+
+Сделать в Replit фронт+бэк:
+
+Экран прогнозов /forecast (уже есть — дорабатываем callout «Что вас сегодня ждёт?» и CTA «Скачать PDF»).
+
+Раздача готовых PDF (без генерации): профильный и дневной.
+
+Экран «Управление подпиской» /account/subscription с корректной логикой «Отписки» под разные провайдеры.
+
+Мини-API бэка для статусов подписки и выдачи ссылок на PDF.
+
+Не делаем: расчёты астрологии, платёжные вебхуки, личный кабинет провайдера.
+
+2) Технологии
+
+Frontend: React + TypeScript, react-router, Tailwind.
+
+Backend: Flask (Python 3).
+
+Статика PDF: static/pdfs/ в репозитории.
+
+Сборка: Replit (dev / run).
+
+Без внешних БД (на этом этапе) — статические JSON.
+
+3) Структура проекта (обновить/создать)
+/client
+  /src
+    /pages
+      Forecast.tsx                 # экран прогноза
+      Subscription.tsx             # экран управления подпиской  ← НОВОЕ
+    /components
+      ui/…                         # кнопки/карточки как сейчас
+    index.css                      # Tailwind; добавить .state, .chip
+/static
+  /pdfs                            # готовые pdf-файлы
+    user_123456.pdf
+    birth_1990-07-12.pdf
+    daily_2025-08-21.pdf
+pdf_index.json                     # индекс соответствий PDF  ← НОВОЕ
+sub_status.json                    # заглушка статуса подписки  ← НОВОЕ
+app.py                             # Flask API
+
+4) UI/Маршруты (Frontend)
+4.1. /forecast
+
+Callout сверху: «Что вас сегодня ждёт?» (заголовок, 1–2 фразы + 2–3 буллета).
+
+Карточки: «Инфо» (Кин, Печать, Тон, Волна, дата), «Кратко», «Фокус дня», «Сферы», «Практики дня».
+
+CTA: кнопка «Скачать PDF» (вызывает GET /api/pdf/profile?tg_id=… или birthdate=…; скачивает).
+
+Состояния: Загрузка, Ошибка.
+
+4.2. /account/subscription (новая страница)
+
+Блоки сверху вниз:
+
+Статус (карточка):
+
+Тариф, Статус, Следующее списание, Способ оплаты (из /api/subscription/status).
+
+Отмена подписки (ветвление по provider):
+
+app_store: кнопка «Открыть подписки Apple» → https://apps.apple.com/account/subscriptions.
+
+google_play: кнопка «Открыть подписки Google Play» → https://play.google.com/store/account/subscriptions.
+
+stripe: если в ответе есть portal_url → кнопка «Управлять подпиской» → portal_url; иначе кнопка «Написать в поддержку».
+
+yookassa/cloudpayments/other: аналогично — portal_url или поддержка.
+
+tgtaps: текст «Используйте список подписок Telegram» (если нужен — просто текст; в TgTaps был бы нативный блок).
+
+Поддержка: кнопка «Написать в поддержку» → support_url.
+
+Юр-блок (малым шрифтом): «Отмена действует с конца оплаченного периода. Возвраты — по правилам платёжного провайдера.» + ссылки на «Условия/Возвраты».
+
+5) Контракты API (Backend, Flask)
+5.1. PDF
+
+Индекс соответствий pdf_index.json:
+
+{
+  "users": {
+    "123456": "user_123456.pdf"
+  },
+  "birthdates": {
+    "1990-07-12": "birth_1990-07-12.pdf"
+  },
+  "daily": {
+    "2025-08-21": "daily_2025-08-21.pdf"
+  }
+}
+
+
+GET /api/pdf/profile
+Параметры (один из):
+
+tg_id=<string> или birthdate=YYYY-MM-DD
+Ответ 200:
+
+{ "url": "/static/pdfs/user_123456.pdf" }
+
+
+404 если нет соответствия.
+
+GET /api/pdf/daily?date=YYYY-MM-DD
+Ответ 200:
+
+{ "url": "/static/pdfs/daily_2025-08-21.pdf" }
+
+
+404 если нет файла.
+
+GET /static/pdfs/<filename> — отдаёт application/pdf, as_attachment=True.
+
+5.2. Статус подписки
+
+Заглушка sub_status.json (можно на старте держать статик):
+
+{
+  "user_rate": "Премиум",
+  "sub_status": "active",         // active | canceled | past_due | paused | expired
+  "period_end": "2025-09-21",
+  "next_charge_date": "2025-09-01",
+  "provider": "stripe",           // app_store | google_play | stripe | yookassa | cloudpayments | tgtaps | other
+  "external_subscription_id": "sub_xxx",
+  "portal_url": "https://portal.stripe.com/session/abc",
+  "support_url": "https://t.me/ezoterra_support"
+}
+
+
+GET /api/subscription/status?user_id=…
+Ответ: содержимое sub_status.json выше (позже замените на реальные данные).
+
+6) Реализация Flask (обязательный минимум)
+
+В app.py добавить:
+
+from flask import Flask, jsonify, request, send_from_directory, abort, url_for
+from pathlib import Path
+import json
+
+app = Flask(__name__)
+
+PDF_DIR = Path("static/pdfs").resolve()
+INDEX_PATH = Path("pdf_index.json").resolve()
+SUB_PATH = Path("sub_status.json").resolve()
+
+with open(INDEX_PATH, "r", encoding="utf-8") as f:
+    PDF_INDEX = json.load(f)
+
+@app.get("/api/pdf/profile")
+def api_pdf_profile():
+    tg_id = request.args.get("tg_id")
+    birthdate = request.args.get("birthdate")
+    filename = None
+    if tg_id and tg_id in PDF_INDEX.get("users", {}):
+        filename = PDF_INDEX["users"][tg_id]
+    elif birthdate and birthdate in PDF_INDEX.get("birthdates", {}):
+        filename = PDF_INDEX["birthdates"][birthdate]
+    if not filename:
+        abort(404, "PDF not found")
+    return jsonify({"url": url_for("serve_pdf", filename=filename)})
+
+@app.get("/api/pdf/daily")
+def api_pdf_daily():
+    date = request.args.get("date")
+    if not date:
+        abort(400, "date is required")
+    filename = PDF_INDEX.get("daily", {}).get(date)
+    if not filename:
+        abort(404, "Daily PDF not found")
+    return jsonify({"url": url_for("serve_pdf", filename=filename)})
+
+@app.get("/static/pdfs/<path:filename>")
+def serve_pdf(filename):
+    return send_from_directory(PDF_DIR, filename, mimetype="application/pdf", as_attachment=True)
+
+@app.get("/api/subscription/status")
+def api_sub_status():
+    with open(SUB_PATH, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return jsonify(data)
+
+7) Реализация фронта (минимум кода)
+7.1. Общие утилиты (Tailwind)
+
+В client/src/index.css в конец:
+
+.state{ @apply flex items-center justify-center p-4 bg-neutral-50 text-neutral-500 border border-neutral-200 rounded-lg; }
+.chip{ @apply inline-flex items-center gap-1.5 px-2 py-1 rounded-full border border-neutral-200 bg-neutral-50 text-neutral-700 text-xs mb-2; }
+
+7.2. Кнопка скачивания PDF (на /forecast)
+const [downloading,setDownloading] = useState(false);
+async function downloadProfilePdf() {
+  try{
+    setDownloading(true);
+    const params = new URLSearchParams({ tg_id: user?.telegramId ?? '' /* или birthdate */ });
+    const res = await fetch(`/api/pdf/profile?${params}`);
+    if(!res.ok) throw new Error();
+    const { url } = await res.json();
+    const a = document.createElement('a'); a.href = url; a.click();
+  }catch{ alert('PDF не найден для вашего профиля'); }
+  finally{ setDownloading(false); }
+}
+
+
+Кнопка:
+
+<button onClick={downloadProfilePdf}
+  className="inline-flex items-center justify-center mt-3 h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold disabled:opacity-60">
+  Скачать PDF
+</button>
+
+7.3. Страница /account/subscription (каркас)
+import { useQuery } from '@tanstack/react-query';
+
+type Sub = {
+  user_rate: string;
+  sub_status: 'active'|'canceled'|'past_due'|'paused'|'expired';
+  period_end?: string;
+  next_charge_date?: string;
+  provider: 'app_store'|'google_play'|'stripe'|'yookassa'|'cloudpayments'|'tgtaps'|'other';
+  external_subscription_id?: string;
+  portal_url?: string;
+  support_url: string;
+};
+
+export default function SubscriptionPage(){
+  const { data, isLoading, isError } = useQuery<Sub>(['subStatus'], async ()=>{
+    const res = await fetch('/api/subscription/status');
+    if(!res.ok) throw new Error();
+    return res.json();
+  });
+
+  if(isLoading) return <div className="state">Загрузка…</div>;
+  if(isError || !data) return <div className="state">Нет данных</div>;
+
+  const p = data;
+  return (
+    <section className="px-4 py-6 max-w-[480px] mx-auto text-[#111]">
+      <h2 className="text-xl font-extrabold mb-2">Управление подпиской</h2>
+
+      <div className="border border-neutral-200 bg-white rounded-[14px] p-4 mb-4">
+        <Row k="Тариф" v={p.user_rate}/>
+        <Row k="Статус" v={humanStatus(p.sub_status, p.period_end)}/>
+        <Row k="Следующее списание" v={p.next_charge_date || '—'}/>
+        <Row k="Способ оплаты" v={humanProvider(p.provider)}/>
+      </div>
+
+      <Actions p={p}/>
+
+      <p className="text-xs text-neutral-500 mt-4">
+        Отмена действует с конца оплаченного периода. Возвраты — по правилам платёжного провайдера.
+      </p>
+
+      <div className="flex gap-8 mt-2">
+        <a className="text-sm underline" href={p.support_url}>Написать в поддержку</a>
+        <a className="text-sm underline" href="/legal/refund">Условия и возвраты</a>
+      </div>
+    </section>
+  );
+}
+
+function Row({k,v}:{k:string;v:string}) {
+  return <div className="flex justify-between py-1 border-b border-dashed border-neutral-200 last:border-none">
+    <div className="text-neutral-500 text-sm">{k}</div>
+    <div className="font-semibold">{v}</div>
+  </div>;
+}
+
+function Actions({p}:{p:Sub}){
+  if(p.sub_status!=='active') {
+    return <div className="state">Подписка не активна{p.period_end?` (доступ до ${p.period_end})`:''}</div>;
+  }
+  switch(p.provider){
+    case 'app_store':
+      return <Button href="https://apps.apple.com/account/subscriptions">Открыть подписки Apple</Button>;
+    case 'google_play':
+      return <Button href="https://play.google.com/store/account/subscriptions">Открыть подписки Google Play</Button>;
+    case 'stripe':
+    case 'yookassa':
+    case 'cloudpayments':
+    case 'other':
+      return p.portal_url
+        ? <Button href={p.portal_url}>Управлять подпиской</Button>
+        : <Button href={p.support_url}>Написать в поддержку</Button>;
+    case 'tgtaps':
+      return <div className="state">Для отмены используйте список подписок в Telegram / TgTaps.</div>;
+  }
+}
+
+function Button({href,children}:{href:string;children:any}){
+  return <a href={href} className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold">{children}</a>;
+}
+
+function humanStatus(s:Sub['sub_status'], end?:string){
+  switch(s){
+    case 'active': return 'Активна';
+    case 'canceled': return `Отменена${end?` (доступ до ${end})`:''}`;
+    case 'past_due': return 'Проблема с оплатой';
+    case 'paused': return 'Пауза';
+    case 'expired': return 'Истекла';
+    default: return s;
+  }
+}
+function humanProvider(p:Sub['provider']){
+  return ({
+    app_store:'App Store', google_play:'Google Play', stripe:'Stripe',
+    yookassa:'ЮKassa', cloudpayments:'CloudPayments', tgtaps:'TgTaps', other:'Другое'
+  }[p]);
+}
+
+8) Наполнение данных
+
+Положите готовые PDF в /static/pdfs/.
+
+Заполните pdf_index.json по выбранной схеме (по tg_id или birthdate).
+
+Заполните sub_status.json актуальными значениями для теста.
+
+9) Приёмка (Acceptance)
+
+/forecast: виден callout «Что вас сегодня ждёт?», CTA «Скачать PDF» скачивает реальный файл из /static/pdfs.
+
+/api/pdf/profile и /api/pdf/daily: отдают 200 и JSON с url, GET /static/pdfs/<file> скачивает файл.
+
+/account/subscription: отрисовывается статус, показывается ровно один корректный способ отмены на основе provider.
+
+Кнопка поддержки и юр-блок присутствуют.
+
+Верстка корректна на 360–480 px, контейнер центрирован на десктопе (max-width 480 px).
+
+Код без ошибок в консоли, ручной smoke-test проходит.
+
+10) План внедрения (по шагам)
+
+Создать static/pdfs/, загрузить PDF, создать pdf_index.json.
+
+Добавить эндпоинты Flask (п.6), перезапустить Run.
+
+В /forecast вставить callout и кнопку скачивания (п.7.2).
+
+Создать страницу /account/subscription (п.7.3), добавить маршрут.
+
+Добавить стили .state, .chip (п.7.1).
+
+Заполнить sub_status.json и проверить все ветки провайдеров.
+
+Финальная проверка чек-листа (п.9).
