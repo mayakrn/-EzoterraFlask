@@ -1,292 +1,282 @@
-import { useState, useEffect } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { getProfile, saveProfile, isProfileComplete, UserProfile } from '@/lib/profile';
-import { useToast } from '@/hooks/use-toast';
+import { useEffect, useMemo, useState } from "react";
 
-type SubStatus = {
-  user_id: string;
-  user_rate: string;
-  sub_status: 'active' | 'canceled' | 'past_due' | 'paused' | 'expired';
-  next_charge_date?: string;
-  provider: 'app_store' | 'google_play' | 'stripe' | 'yookassa' | 'cloudpayments' | 'tgtaps' | 'other';
-  portal_url?: string;
-  support_url: string;
-};
+type Sub =
+  | {
+      user_rate: string;
+      sub_status: "active" | "canceled" | "past_due" | "paused" | "expired";
+      next_charge_date?: string;
+      provider:
+        | "app_store"
+        | "google_play"
+        | "stripe"
+        | "yookassa"
+        | "cloudpayments"
+        | "tgtaps"
+        | "other";
+      portal_url?: string;
+      support_url: string;
+    }
+  | null;
+
+const wrap = "max-w-[480px] mx-auto px-4 py-6 text-[#111]";
+const card =
+  "border border-neutral-200 bg-white rounded-[14px] p-4 shadow-[0_1px_2px_rgba(17,17,17,.06),0_6px_24px_rgba(17,17,17,.06)]";
+const h3 = "text-[15px] font-extrabold mb-2";
+const p2 = "text-[13px] text-neutral-600 leading-[1.45]";
+const row =
+  "flex justify-between gap-4 py-2 border-b last:border-0 border-dashed border-neutral-200";
+const keyc = "text-neutral-500 text-[13px]";
+const valc = "font-semibold text-[14px]";
+const btnPrimary =
+  "inline-flex items-center justify-center h-10 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold disabled:opacity-60";
+const btnGhost =
+  "inline-flex items-center justify-center h-10 px-4 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[#111] font-semibold";
+const smLink = "text-[12px] text-neutral-500 underline underline-offset-2";
 
 export default function ProfilePage() {
-  const [profile, setProfile] = useState<UserProfile>(getProfile());
-  const [isEditing, setIsEditing] = useState(!isProfileComplete(profile));
-  const [downloading, setDownloading] = useState(false);
-  const { toast } = useToast();
+  // локально держим дату (у тебя уже есть источник — подставь)
+  const [birth, setBirth] = useState<string>("");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  // Subscription status query
-  const { data: subData, isLoading: subLoading } = useQuery<SubStatus>({
-    queryKey: ['subStatus'],
-    queryFn: async () => {
-      const res = await fetch('/api/subscription/status?user_id=123456');
-      if (!res.ok) throw new Error();
-      return res.json();
-    },
-  });
+  const [sub, setSub] = useState<Sub>(null);
+  const [subLoading, setSubLoading] = useState(true);
 
-  // Save birthdate mutation
-  const setBirthdateMutation = useMutation({
-    mutationFn: async (data: { user_id: string; birthdate: string }) => {
-      const res = await fetch('/api/profile/set-birthdate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) throw new Error();
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Сохранено",
-        description: "Дата рождения успешно сохранена",
-      });
-    },
-  });
+  useEffect(() => {
+    // подтяни актуальную дату из своего источника, если она уже где-то хранится
+    // setBirth('1998-05-25')
+  }, []);
 
-  const handleSaveBirthdate = () => {
-    if (!profile.birth_date) {
-      toast({
-        title: "Ошибка",
-        description: "Выберите дату рождения",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    saveProfile(profile);
-    setBirthdateMutation.mutate({
-      user_id: "123456", // In real app, get from Telegram
-      birthdate: profile.birth_date,
-    });
-    setIsEditing(false);
-  };
-
-  const downloadPdf = async () => {
-    if (!isProfileComplete(profile)) {
-      toast({
-        title: "Ошибка",
-        description: "Сначала укажите дату рождения",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      setDownloading(true);
-      const params = new URLSearchParams({ birthdate: profile.birth_date });
-      const res = await fetch(`/api/pdf/profile?${params}`);
-      
-      if (!res.ok) {
-        const error = await res.json();
-        if (error.error === 'not_found') {
-          toast({
-            title: "PDF не найден",
-            description: "Напишите в поддержку для создания вашего профиля",
-            variant: "destructive",
-          });
-          return;
-        }
-        throw new Error();
+  useEffect(() => {
+    (async () => {
+      try {
+        setSubLoading(true);
+        const r = await fetch("/api/subscription/status");
+        setSub(r.ok ? await r.json() : null);
+      } catch {
+        setSub(null);
+      } finally {
+        setSubLoading(false);
       }
+    })();
+  }, []);
 
-      const { url } = await res.json();
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `profile_${profile.birth_date}.pdf`;
-      a.click();
-
-      toast({
-        title: "Скачивание начато",
-        description: "PDF файл загружается",
-      });
-    } catch {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось скачать PDF",
-        variant: "destructive",
-      });
-    } finally {
-      setDownloading(false);
+  const subStatusHuman = useMemo(() => {
+    if (!sub) return "—";
+    switch (sub.sub_status) {
+      case "active":
+        return "Активна";
+      case "canceled":
+        return "Отменена";
+      case "past_due":
+        return "Проблема с оплатой";
+      case "paused":
+        return "Пауза";
+      case "expired":
+        return "Истекла";
+      default:
+        return sub.sub_status;
     }
-  };
+  }, [sub]);
+
+  async function saveBirth() {
+    try {
+      if (!birth) return;
+      setSaving(true);
+      await fetch("/api/profile/set-birthdate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ birthdate: birth }),
+      });
+      setEditing(false);
+    } catch {
+      alert("Не удалось сохранить дату. Попробуйте позже.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function downloadPdf() {
+    try {
+      if (!birth) {
+        alert("Сначала укажите дату рождения.");
+        return;
+      }
+      const res = await fetch(`/api/pdf/profile?birthdate=${birth}`);
+      if (!res.ok) throw new Error();
+      const { url } = await res.json();
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      alert("PDF не найден для указанной даты. Напишите в поддержку.");
+    }
+  }
+
+  function providerBtn() {
+    if (!sub) return null;
+    if (sub.sub_status !== "active") return null;
+
+    switch (sub.provider) {
+      case "app_store":
+        return (
+          <a
+            className={btnGhost}
+            href="https://apps.apple.com/account/subscriptions"
+          >
+            Открыть подписки Apple
+          </a>
+        );
+      case "google_play":
+        return (
+          <a
+            className={btnGhost}
+            href="https://play.google.com/store/account/subscriptions"
+          >
+            Открыть подписки Google Play
+          </a>
+        );
+      case "stripe":
+      case "yookassa":
+      case "cloudpayments":
+      case "other":
+        return sub.portal_url ? (
+          <a className={btnGhost} href={sub.portal_url}>
+            Управлять подпиской
+          </a>
+        ) : (
+          <a className={btnGhost} href={sub.support_url}>
+            Написать в поддержку
+          </a>
+        );
+      case "tgtaps":
+        return (
+          <a className={btnGhost} href={sub.support_url}>
+            Написать в поддержку
+          </a>
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
-    <section 
-      className="px-4 py-6 max-w-[480px] mx-auto min-h-screen"
-      style={{
-        fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Arial, sans-serif',
-        color: 'var(--ez-black)',
-        background: 'var(--ez-bg)'
-      }}
-    >
-      <h2 className="text-xl font-extrabold mb-6" style={{ color: 'var(--ez-black)' }}>
-        Мой профиль
-      </h2>
+    <section className={wrap}>
+      <h2 className="text-[20px] font-extrabold mb-3">Мой профиль</h2>
 
-      {/* Блок даты рождения */}
-      <div 
-        className="bg-white rounded-[14px] p-4 mb-4"
-        style={{ 
-          border: `1px solid var(--ez-border)`,
-          boxShadow: '0 1px 2px rgba(17,17,17,0.06), 0 6px 24px rgba(17,17,17,0.06)'
-        }}
-      >
-        <h3 className="font-semibold mb-3" style={{ color: 'var(--ez-black)' }}>
-          Дата рождения
-        </h3>
-        
-        {isEditing ? (
-          <div className="space-y-3">
-            <input
-              type="date"
-              value={profile.birth_date}
-              onChange={(e) => setProfile(prev => ({ ...prev, birth_date: e.target.value }))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-              style={{ 
-                borderColor: 'var(--ez-border)',
-                background: 'white'
-              }}
-            />
-            <div className="flex gap-2">
+      {/* Паспорт Майя */}
+      <div className={card + " mb-4"}>
+        <div className={h3}>Паспорт Майя</div>
+        <div className={p2 + " mb-3"}>
+          Дата рождения нужна для сопоставления вашего PDF-паспортa.
+        </div>
+
+        <div className={row}>
+          <div className={keyc}>Дата рождения</div>
+          {!editing ? (
+            <div className={valc}>
+              {birth || "—"}
               <button
-                onClick={handleSaveBirthdate}
-                disabled={setBirthdateMutation.isPending}
-                className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg disabled:opacity-60"
+                className="ml-3 text-[12px] underline underline-offset-2 text-neutral-500"
+                onClick={() => setEditing(true)}
               >
-                {setBirthdateMutation.isPending ? 'Сохранение...' : 'Сохранить'}
+                Изменить
               </button>
-              {isProfileComplete(getProfile()) && (
-                <button
-                  onClick={() => {
-                    setProfile(getProfile());
-                    setIsEditing(false);
-                  }}
-                  className="px-4 py-2 text-sm font-medium rounded-lg"
-                  style={{ color: 'var(--ez-muted)' }}
-                >
-                  Отмена
-                </button>
-              )}
             </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <span className="text-sm" style={{ color: 'var(--ez-black)' }}>
-              {profile.birth_date || 'Не указана'}
-            </span>
-            <button
-              onClick={() => setIsEditing(true)}
-              className="text-sm underline"
-              style={{ color: 'var(--ez-black)' }}
-            >
-              Изменить
-            </button>
-          </div>
-        )}
+          ) : (
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={birth}
+                onChange={(e) => setBirth(e.target.value)}
+                className="h-9 px-2 rounded border border-neutral-300"
+              />
+              <button
+                onClick={saveBirth}
+                disabled={saving || !birth}
+                className={btnGhost}
+              >
+                {saving ? "Сохраняю…" : "Сохранить"}
+              </button>
+              <button
+                onClick={() => setEditing(false)}
+                className="text-[12px] text-neutral-500 underline underline-offset-2"
+              >
+                Отмена
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Кнопка скачивания PDF */}
-      <div 
-        className="bg-white rounded-[14px] p-4 mb-4"
-        style={{ 
-          border: `1px solid var(--ez-border)`,
-          boxShadow: '0 1px 2px rgba(17,17,17,0.06), 0 6px 24px rgba(17,17,17,0.06)'
-        }}
-      >
-        <h3 className="font-semibold mb-2" style={{ color: 'var(--ez-black)' }}>
-          PDF профиль
-        </h3>
-        <p className="text-sm mb-3" style={{ color: 'var(--ez-muted)' }}>
-          Скачайте персональный PDF с расчётом вашего майянского профиля
-        </p>
-        <button
-          onClick={downloadPdf}
-          disabled={downloading || !isProfileComplete(profile)}
-          className="inline-flex items-center justify-center h-10 px-4 rounded-lg text-white font-semibold disabled:opacity-60 transition-colors hover:bg-black"
-          style={{ background: 'var(--ez-black)' }}
-        >
-          {downloading ? 'Скачивается...' : 'Скачать мой PDF'}
-        </button>
+      {/* PDF-паспорт */}
+      <div className={card + " mb-4"}>
+        <div className={h3}>PDF-паспорт</div>
+        <div className={p2}>Скачайте персональный PDF по вашей дате рождения.</div>
+        <div className="mt-3 flex gap-10 items-center">
+          <button
+            className={btnPrimary}
+            onClick={downloadPdf}
+            disabled={!birth}
+            title={!birth ? "Сначала укажите дату рождения" : ""}
+          >
+            Скачать мой PDF
+          </button>
+          <a
+            className={smLink}
+            href="/support"
+            title="Если файл не найдён — напишите в поддержку"
+          >
+            Файл не нашёлся?
+          </a>
+        </div>
       </div>
 
-      {/* Блок подписки */}
-      <div 
-        className="bg-white rounded-[14px] p-4 mb-4"
-        style={{ 
-          border: `1px solid var(--ez-border)`,
-          boxShadow: '0 1px 2px rgba(17,17,17,0.06), 0 6px 24px rgba(17,17,17,0.06)'
-        }}
-      >
-        <h3 className="font-semibold mb-3" style={{ color: 'var(--ez-black)' }}>
-          Подписка
-        </h3>
-        
+      {/* Подписка */}
+      <div className={card}>
+        <div className={h3}>Подписка</div>
+
         {subLoading ? (
-          <div className="text-sm" style={{ color: 'var(--ez-muted)' }}>
-            Загрузка...
-          </div>
-        ) : subData ? (
+          <div className="state">Загрузка…</div>
+        ) : !sub ? (
+          <div className="state">Нет данных о подписке</div>
+        ) : (
           <>
-            <div className="space-y-2 mb-4">
-              <div className="flex justify-between text-sm">
-                <span style={{ color: 'var(--ez-muted)' }}>Тариф:</span>
-                <span style={{ color: 'var(--ez-black)' }}>{subData.user_rate}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span style={{ color: 'var(--ez-muted)' }}>Статус:</span>
-                <span style={{ color: 'var(--ez-black)' }}>
-                  {subData.sub_status === 'active' ? 'Активна' : 'Неактивна'}
-                </span>
-              </div>
-              {subData.next_charge_date && (
-                <div className="flex justify-between text-sm">
-                  <span style={{ color: 'var(--ez-muted)' }}>Следующее списание:</span>
-                  <span style={{ color: 'var(--ez-black)' }}>{subData.next_charge_date}</span>
-                </div>
-              )}
+            <div className={row}>
+              <div className={keyc}>Тариф</div>
+              <div className={valc}>{sub.user_rate || "—"}</div>
             </div>
-            
-            <div className="flex gap-2">
-              {subData.portal_url ? (
-                <a
-                  href={subData.portal_url}
-                  className="inline-flex items-center justify-center h-10 px-4 rounded-lg text-white font-semibold transition-colors hover:bg-black"
-                  style={{ background: 'var(--ez-black)' }}
-                >
-                  Управлять подпиской
-                </a>
-              ) : (
-                <a
-                  href={subData.support_url}
-                  className="inline-flex items-center justify-center h-10 px-4 rounded-lg text-white font-semibold transition-colors hover:bg-black"
-                  style={{ background: 'var(--ez-black)' }}
-                >
-                  Написать в поддержку
-                </a>
-              )}
+            <div className={row}>
+              <div className={keyc}>Статус</div>
+              <div className={valc}>{subStatusHuman}</div>
+            </div>
+            <div className={row}>
+              <div className={keyc}>Следующее списание</div>
+              <div className={valc}>{sub.next_charge_date || "—"}</div>
+            </div>
+
+            <div className="mt-3">{providerBtn()}</div>
+
+            <div className="mt-2">
+              {/* «мелкая строка» для отмены */}
+              <a
+                className={smLink}
+                href={sub.support_url || "/support"}
+                title="Отмена через поддержку"
+              >
+                Хотите отменить? Напишите в поддержку →
+              </a>
+            </div>
+
+            <div className="mt-2 text-[12px] text-neutral-500">
+              Отмена действует с конца оплаченного периода. Возвраты — по
+              правилам платёжного провайдера.
             </div>
           </>
-        ) : (
-          <div className="text-sm" style={{ color: 'var(--ez-muted)' }}>
-            Не удалось загрузить информацию о подписке
-          </div>
         )}
-      </div>
-
-      {/* Ссылка на поддержку */}
-      <div className="text-center">
-        <a 
-          href="https://t.me/ezoterra_support"
-          className="text-sm underline"
-          style={{ color: 'var(--ez-black)' }}
-        >
-          Поддержка
-        </a>
       </div>
     </section>
   );
