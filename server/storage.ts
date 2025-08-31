@@ -9,6 +9,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserBirthdate(id: string, birthdate: string): Promise<User | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -28,6 +29,15 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return user;
+  }
+
+  async updateUserBirthdate(id: string, birthdate: string): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({ birthdate })
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
   }
 }
 
