@@ -23,10 +23,11 @@ Preferred communication style: Simple, everyday language.
 - **Development Setup**: Vite dev server integration for hot module replacement
 
 ## Data Storage Solutions
-- **Database**: PostgreSQL configured through Drizzle ORM
-- **ORM**: Drizzle with TypeScript schema definitions
-- **Connection**: Neon serverless PostgreSQL via environment variable
-- **In-Memory Storage**: Temporary MemStorage implementation for development with user management interface
+- **Database**: PostgreSQL configured through Drizzle ORM with Neon serverless hosting
+- **ORM**: Drizzle with TypeScript schema definitions and full type safety
+- **Connection**: Neon serverless PostgreSQL via DATABASE_URL environment variable
+- **Storage Implementation**: DatabaseStorage class replacing previous MemStorage for persistent data management
+- **User Management**: Full CRUD operations for user authentication with PostgreSQL backend
 
 ## Authentication and Authorization
 - **Telegram WebApp Integration**: Native Telegram user authentication
